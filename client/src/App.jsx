@@ -8,25 +8,39 @@
  *   signed in                today, profile, history, settings
  * Any other address is replaced by the right one.
  *
- * Each screen loads its own data (see state/useLoad.jsx); the data several
- * screens share lives in state/DiaryContext.jsx.
+ * Each screen loads its own data (see state/useLoad.tsx); the data several
+ * screens share lives in state/DiaryContext.tsx.
  */
 import { useEffect, useState } from 'react';
-import { api, token } from './lib/api.js';
-import { useDiary } from './state/DiaryContext.jsx';
-import { go } from './state/nav.js';
+import { api, token } from './lib/api.ts';
+import { useDiary } from './state/DiaryContext.tsx';
+import { go } from './state/nav.ts';
 import Haze from './components/Haze.jsx';
 import { Notices } from './components/ui.jsx';
 import { Register, Login, Gone } from './screens/Auth.jsx';
 import Quiz from './screens/quiz/Quiz.jsx';
-import Today from './screens/Today.jsx';
+import Today from './screens/today/Today.tsx';
 import Profile from './screens/Profile.jsx';
 import History from './screens/History.jsx';
 import Settings from './screens/Settings.jsx';
 
-const SCREENS = { register: Register, login: Login, gone: Gone, quiz: Quiz, today: Today, profile: Profile, history: History, settings: Settings };
+const SCREENS = {
+  register: Register,
+  login: Login,
+  gone: Gone,
+  quiz: Quiz,
+  today: Today,
+  profile: Profile,
+  history: History,
+  settings: Settings,
+};
 const APP_SCREENS = ['today', 'profile', 'history', 'settings'];
-const NAV = [['today', 'Today'], ['profile', 'Profile'], ['history', 'History'], ['settings', 'Settings']];
+const NAV = [
+  ['today', 'Today'],
+  ['profile', 'Profile'],
+  ['history', 'History'],
+  ['settings', 'Settings'],
+];
 
 const fromHash = () => location.hash.replace(/^#\/?/, '');
 
@@ -46,7 +60,11 @@ export default function App() {
   useEffect(() => {
     (async () => {
       if (token.get()) {
-        try { setUser((await api.me()).user); } catch { token.clear(); }
+        try {
+          setUser((await api.me()).user);
+        } catch {
+          token.clear();
+        }
       }
       setBooted(true);
     })();
@@ -75,10 +93,14 @@ export default function App() {
       <div className="wrap">
         <div className="app">
           <div className="topbar">
-            <span className="brand" onClick={() => go('today')}>reflection diary</span>
+            <span className="brand" onClick={() => go('today')}>
+              reflection diary
+            </span>
             <nav id="nav" aria-label="Main" hidden={!APP_SCREENS.includes(screen)}>
               {NAV.map(([name, label]) => (
-                <button key={name} aria-current={screen === name ? 'page' : 'false'} onClick={() => go(name)}>{label}</button>
+                <button key={name} aria-current={screen === name ? 'page' : 'false'} onClick={() => go(name)}>
+                  {label}
+                </button>
               ))}
             </nav>
           </div>

@@ -42,7 +42,9 @@ Other commands:
 npm run build     # builds the React interface into dist/ (npm start does it first)
 npm run dev       # the API, restarting on every change
 npm run dev:client  # the interface with hot reload on :5173 (needs npm run dev)
-npm test          # the whole test suite
+npm test          # the server tests (node --test)
+npm run test:client # the front-end tests (Vitest + Testing Library)
+npm run check     # lint, formatting, types, and both test suites
 npm run seed      # a demo account with a month of history (memory driver)
 npm run db:migrate  # apply supabase/migrations to the database in SUPABASE_DB_URL
 ```
@@ -81,13 +83,16 @@ client/                  the interface: React 18, built with Vite into dist/
   research.html          researcher console   → src/research.jsx
   src/
     App.jsx              top bar, navigation, which screen may be shown
-    state/               DiaryContext (shared data), useLoad (a screen's data), nav
-    lib/                 api.js (the only place the browser talks to the
-                         server), zones, dates, entry statistics
+    state/               DiaryContext (shared data), useLoad (a screen's data), nav  [TS]
+    lib/                 types.ts (the API contracts), api.ts (the only place the
+                         browser talks to the server), zones, dates, statistics  [TS]
     components/          Radar, Haze, RateBurst, icons, dialog, form fields
-    screens/             Auth, quiz/ (Quiz, EyeQuiz), Today, Profile, History, Settings
+    screens/             Auth, quiz/ (Quiz, EyeQuiz), Profile, History, Settings
+      today/             Today: a state machine + one hook per scenario  [TS]
     eye/scene.js         the Three.js scene behind the eye quiz
-    styles/              base.css (layout, components), theme.css (the violet look)
+    styles/              base.css, theme.css (the violet look), components.css
+  testing/               the set-up and the fixtures of the front-end tests
+                         (the tests sit next to their code as *.spec.*)
 
 supabase/
   migrations/            the database schema, in order (run on Supabase)
@@ -103,6 +108,7 @@ docs/
   openapi.yaml           the API, described once
   api.md                 the same thing, readable without tooling
   supabase.md            creating the Supabase project and connecting to it
+  frontend.md            the front-end: architecture, transitions, Today, checks
   index.html             the rendered reference, served at /docs/
 
 scripts/
@@ -281,6 +287,19 @@ the data comes from the API.
 * Three.js is loaded only when the eye quiz opens (`React.lazy`), so the
   other screens do not download it.
 
+* Today is split by scenario: a reducer decides which of its five views is
+  shown (`todayState.ts`), and each action that talks to the server is its own
+  hook — `useChooseQuestion`, `useDraft`, `useExplanation`, `useSaveEntry`,
+  `useRating`.
+* The API contracts and the shared state are typed with **TypeScript**
+  (`lib/types.ts`); `npm run build` type-checks before it builds.
+* **ESLint** (React and the rules of hooks) and **Prettier** keep the code
+  consistent; static styles live in CSS classes, inline `style` is used only
+  for values that come from data (a zone's colour, a width).
+* **Front-end tests** (Vitest + Testing Library): routing, resuming the quiz,
+  saving an entry, the draft, the Today state machine. Diagrams of the
+  architecture and of the transitions are in [`docs/frontend.md`](docs/frontend.md).
+
 `npm run dev:client` starts Vite with hot reload on port 5173 (API calls go
 to `npm run dev` on port 3000).
 
@@ -288,7 +307,7 @@ to `npm run dev` on port 3000).
 | --- | --- | --- |
 | S-01a/b | `screens/Auth.jsx` | Create an account (optional name, two separate consents, neither pre-ticked) and log in. |
 | S-02 | `screens/quiz/Quiz.jsx` + `EyeQuiz.jsx` + `eye/scene.js` | The nine statements. Opens as the 3D eye (each answer flies deeper in); "Classic quiz", or no WebGL, gives the plain card. Answers are saved as given; a reload resumes. |
-| S-03, S-04 | `screens/Today.jsx` | Three questions → write → saved + rating → "That is today done" → read today's entries. |
+| S-03, S-04 | `screens/today/Today.tsx` | Three questions → write → saved + rating → "That is today done" → read today's entries. |
 | S-05 | `screens/Profile.jsx` | The insight, the nine weights, editing by hand, one zone over 30 days, what you actually write about. |
 | S-06 | `screens/History.jsx` | Filter pills, the month calendar with tooltips, one day in full. |
 | S-07 | `screens/Settings.jsx` | What is stored, the name, consent, the export, log out, deletion. |
@@ -324,12 +343,12 @@ Not an afterthought — several of these decisions shaped the markup:
 ## Tests
 
 ```bash
-npm test              # 100 tests (one skipped without PostgreSQL)
+npm test              # the server: the built-in Node test runner
 npm run test:coverage
+npm run test:client   # the interface: Vitest + Testing Library (see docs/frontend.md)
 ```
 
-The built-in Node test runner, with `supertest` for HTTP. No test framework to
-install and nothing to configure.
+The server tests use the built-in Node test runner, with `supertest` for HTTP.
 
 **`tests/unit/`** — the algorithms, with no HTTP and no database.
 `selection.test.js` hands the rule a scripted sequence of "random" numbers and

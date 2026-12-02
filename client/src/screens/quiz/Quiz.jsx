@@ -10,11 +10,11 @@
  * nine starting weights on the server: weight = (answer - 1) / 4.
  */
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../../lib/api.js';
-import { reduceMotion } from '../../lib/format.js';
-import { useDiary } from '../../state/DiaryContext.jsx';
-import { useLoad, LoadState } from '../../state/useLoad.jsx';
-import { go } from '../../state/nav.js';
+import { api } from '../../lib/api.ts';
+import { reduceMotion } from '../../lib/format.ts';
+import { useDiary } from '../../state/DiaryContext.tsx';
+import { useLoad, LoadState } from '../../state/useLoad.tsx';
+import { go } from '../../state/nav.ts';
 
 // Three.js is large; it is downloaded only when the eye is actually shown.
 const EyeQuiz = lazy(() => import('./EyeQuiz.jsx'));
@@ -35,10 +35,13 @@ export default function Quiz() {
     setStep(Math.max(0, (quiz.nextStep ?? quiz.total) - 1));
   });
 
-  const answer = useCallback((i, value) => {
-    setAnswers((list) => list.map((a, k) => (k === i ? value : a)));
-    api.answerStatement(zoneOf.current[i], value).catch((e) => notify(`Could not save that answer: ${e.message}`));
-  }, [notify]);
+  const answer = useCallback(
+    (i, value) => {
+      setAnswers((list) => list.map((a, k) => (k === i ? value : a)));
+      api.answerStatement(zoneOf.current[i], value).catch((e) => notify(`Could not save that answer: ${e.message}`));
+    },
+    [notify],
+  );
 
   const finish = useCallback(async () => {
     try {
@@ -60,13 +63,27 @@ export default function Quiz() {
     return (
       <Suspense fallback={<p className="sub">Loading…</p>}>
         <EyeQuiz
-          statements={statements} answers={answers} step={step}
-          onAnswer={answer} onStep={setStep} onFinish={finish} onClassic={toClassic}
+          statements={statements}
+          answers={answers}
+          step={step}
+          onAnswer={answer}
+          onStep={setStep}
+          onFinish={finish}
+          onClassic={toClassic}
         />
       </Suspense>
     );
   }
-  return <ClassicQuiz statements={statements} answers={answers} step={step} setStep={setStep} onAnswer={answer} onFinish={finish} />;
+  return (
+    <ClassicQuiz
+      statements={statements}
+      answers={answers}
+      step={step}
+      setStep={setStep}
+      onAnswer={answer}
+      onFinish={finish}
+    />
+  );
 }
 
 function ClassicQuiz({ statements, answers, step, setStep, onAnswer, onFinish }) {
@@ -85,35 +102,54 @@ function ClassicQuiz({ statements, answers, step, setStep, onAnswer, onFinish })
 
   const next = () => {
     if (value === null) return;
-    if (last) onFinish(); else setStep(step + 1);
+    if (last) onFinish();
+    else setStep(step + 1);
   };
 
   return (
     <>
       <h1>A few words about you</h1>
       <p className="sub">Nine short statements · about three minutes · they set your starting profile</p>
-      <div className="spread" style={{ marginBottom: 2 }}>
-        <b style={{ fontSize: 14, color: 'var(--txt2)' }}>Statement {step + 1} of 9</b>
+      <div className="spread quiz-progress">
+        <b className="quiz-count">Statement {step + 1} of 9</b>
         <span className="meta">Answers are saved as you go</span>
       </div>
       <div className="steps">
-        {statements.map((_, i) => <i key={i} className={i < step ? 'done' : (i === step ? 'now' : '')} />)}
+        {statements.map((_, i) => (
+          <i key={i} className={i < step ? 'done' : i === step ? 'now' : ''} />
+        ))}
       </div>
       <div className="card glow">
-        <p style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.35, margin: 0 }}>“{statements[step].text}”</p>
+        <p className="statement">“{statements[step].text}”</p>
         <div className="scale" role="group" aria-label="1 not like me to 5 very like me">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} aria-pressed={value === n} onClick={() => { onAnswer(step, n); document.getElementById('next')?.focus(); }}>{n}</button>
+            <button
+              key={n}
+              aria-pressed={value === n}
+              onClick={() => {
+                onAnswer(step, n);
+                document.getElementById('next')?.focus();
+              }}
+            >
+              {n}
+            </button>
           ))}
         </div>
-        <div className="scalelabels"><span>not like me</span><span>very like me</span></div>
-        <p className="meta" style={{ textAlign: 'center', margin: '10px 0 0' }}>or press 1 – 5 on the keyboard</p>
+        <div className="scalelabels">
+          <span>not like me</span>
+          <span>very like me</span>
+        </div>
+        <p className="meta meta-center">or press 1 – 5 on the keyboard</p>
       </div>
       <div className="spread">
-        <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</button>
+        <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>
+          Back
+        </button>
         <span className="row">
           <span className="hint">{value === null ? 'Choose a value to continue' : ''}</span>
-          <button className="btn" id="next" disabled={value === null} onClick={next}>{last ? 'Finish' : 'Next'}</button>
+          <button className="btn" id="next" disabled={value === null} onClick={next}>
+            {last ? 'Finish' : 'Next'}
+          </button>
         </span>
       </div>
     </>

@@ -2,12 +2,17 @@
  * Small building blocks used by several screens.
  */
 import { useEffect, useRef, useState } from 'react';
-import { zc, zl } from '../lib/zones.js';
+import { zc, zl } from '../lib/zones.ts';
 import { Warn, Info, Eye, EyeOff } from './Icon.jsx';
 
 /** A zone's name with its coloured dot. */
 export function ZoneTag({ zone }) {
-  return <span className="zone" style={{ color: zc(zone) }}><i />{zl(zone)}</span>;
+  return (
+    <span className="zone" style={{ color: zc(zone) }}>
+      <i />
+      {zl(zone)}
+    </span>
+  );
 }
 
 /** The red line under a field. Kept in the layout when hidden, so nothing jumps. */
@@ -40,7 +45,14 @@ export function Dialog({ open, onClose, children }) {
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} onCancel={(e) => { e.preventDefault(); onClose(); }}>
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
       {open ? children : null}
     </dialog>
   );
@@ -51,16 +63,28 @@ export function PasswordInput({ id, value, onChange, onBlur, onKeyDown, invalid,
   const [shown, setShown] = useState(false);
   const input = useRef(null);
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="with-reveal">
       <input
-        ref={input} id={id} type={shown ? 'text' : 'password'} autoComplete={autoComplete}
-        className={invalid ? 'bad' : ''} aria-describedby={describedBy}
-        value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} onKeyDown={onKeyDown}
+        ref={input}
+        id={id}
+        type={shown ? 'text' : 'password'}
+        autoComplete={autoComplete}
+        className={invalid ? 'bad' : ''}
+        aria-describedby={describedBy}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
       />
       <button
-        className="reveal" type="button" aria-pressed={shown}
+        className="reveal"
+        type="button"
+        aria-pressed={shown}
         aria-label={shown ? 'Hide password' : 'Show password'}
-        onClick={() => { setShown(!shown); input.current.focus(); }}
+        onClick={() => {
+          setShown(!shown);
+          input.current.focus();
+        }}
       >
         {shown ? <EyeOff /> : <Eye />}
       </button>
@@ -72,7 +96,7 @@ export function PasswordInput({ id, value, onChange, onBlur, onKeyDown, invalid,
 export function DialogText({ title, children }) {
   return (
     <>
-      <h2 style={{ margin: '0 0 10px', fontSize: 18 }}>{title}</h2>
+      <h2 className="dialog-title">{title}</h2>
       {children}
     </>
   );

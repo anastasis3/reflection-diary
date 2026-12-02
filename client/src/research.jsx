@@ -13,7 +13,13 @@ import './styles/base.css';
 import './styles/research.css';
 
 const KEY = 'research-pw';
-const storedPassword = () => { try { return sessionStorage.getItem(KEY) || ''; } catch { return ''; } };
+const storedPassword = () => {
+  try {
+    return sessionStorage.getItem(KEY) || '';
+  } catch {
+    return '';
+  }
+};
 
 async function call(path, password) {
   const res = await fetch(`/api/research/${path}`, { headers: { 'x-research-password': password } });
@@ -33,7 +39,8 @@ const ago = (iso) => {
   const d = daysSince(iso);
   return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
 };
-const when = (iso) => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = (iso) =>
+  new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const pp = (v) => (v === null ? '—' : `${v > 0 ? '+' : ''}${v} pp`);
 const cls = (v) => (v === null ? 'none' : v >= 0 ? 'up' : 'down');
 const s = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -41,13 +48,25 @@ const s = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 function Login({ message, onOpen }) {
   const [value, setValue] = useState('');
   return (
-    <section className="box" style={{ maxWidth: 420 }}>
+    <section className="box login">
       <h3>RESEARCHER ACCESS</h3>
-      <p style={{ margin: '0 0 12px' }}>Enter the password set in <code>RESEARCH_PASSWORD</code>.</p>
+      <p className="lead">
+        Enter the password set in <code>RESEARCH_PASSWORD</code>.
+      </p>
       <div className="row">
-        <input type="password" autoComplete="current-password" aria-label="Researcher password" value={value}
-          onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') onOpen(value); }} />
-        <button className="main" onClick={() => onOpen(value)}>Open</button>
+        <input
+          type="password"
+          autoComplete="current-password"
+          aria-label="Researcher password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onOpen(value);
+          }}
+        />
+        <button className="main" onClick={() => onOpen(value)}>
+          Open
+        </button>
       </div>
       {message && <p className="err">{message}</p>}
     </section>
@@ -61,19 +80,25 @@ function Kpis({ d }) {
       <div className="box">
         <h3>KPI1 · WHAT GETS PICKED FIRST</h3>
         <p className={`big ${cls(k1.deltaPoints)}`}>{pp(k1.deltaPoints)}</p>
-        <p>Adaptive {k1.percentAdaptive ?? '—'}% · chance {k1.percentExpected}%</p>
+        <p>
+          Adaptive {k1.percentAdaptive ?? '—'}% · chance {k1.percentExpected}%
+        </p>
         <small>{k1.firstPicks} first picks · above 0 = better than blind picking</small>
       </div>
       <div className="box">
         <h3>KPI2 · RELEVANCE</h3>
         <p className={`big ${cls(k2.deltaPoints)}`}>{pp(k2.deltaPoints)}</p>
-        <p>Adaptive {k2.adaptive.percent ?? '—'}% · random {k2.random.percent ?? '—'}%</p>
+        <p>
+          Adaptive {k2.adaptive.percent ?? '—'}% · random {k2.random.percent ?? '—'}%
+        </p>
         <small>{k2.adaptive.rated + k2.random.rated} rated questions · rated only after answering</small>
       </div>
       <div className="box">
         <h3>KPI3 · CLASSIFIER</h3>
         <p className="big none">{d.classifier}</p>
-        <p>{d.entries - d.failedAnalyses} of {d.entries} entries analysed</p>
+        <p>
+          {d.entries - d.failedAnalyses} of {d.entries} entries analysed
+        </p>
         <small>macro-F1 needs the hand-labelled sample (target ≥ 0.70)</small>
       </div>
     </div>
@@ -82,24 +107,50 @@ function Kpis({ d }) {
 
 function Participants({ rows }) {
   return (
-    <div className="box" style={{ marginBottom: 14 }}>
-      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}><b>Participants</b><small>{s(rows.length, 'participant')}</small></div>
+    <div className="box spaced">
+      <div className="row between table-head">
+        <b>Participants</b>
+        <small>{s(rows.length, 'participant')}</small>
+      </div>
       <div className="tblwrap">
         <table>
           <thead>
             <tr>
-              <th>participant</th><th className="r">days shown</th><th className="r">days written</th><th className="r">answered</th>
-              <th className="r">👍 adaptive</th><th className="r">👎 adaptive</th><th className="r">👍 random</th><th className="r">👎 random</th>
-              <th className="r">first pick adaptive</th><th className="r">last entry</th>
+              <th>participant</th>
+              <th className="r">days shown</th>
+              <th className="r">days written</th>
+              <th className="r">answered</th>
+              <th className="r">👍 adaptive</th>
+              <th className="r">👎 adaptive</th>
+              <th className="r">👍 random</th>
+              <th className="r">👎 random</th>
+              <th className="r">first pick adaptive</th>
+              <th className="r">last entry</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={10} style={{ color: '#8B89A3' }}>No participants yet.</td></tr>}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={10} className="nothing">
+                  No participants yet.
+                </td>
+              </tr>
+            )}
             {rows.map((p) => (
               <tr key={p.pseudonym}>
                 <td>
-                  <b>{p.name || p.email || p.pseudonym}</b>{!p.onboarded && <> <small>(quiz not finished)</small></>}<br />
-                  <small>{p.pseudonym}{p.name && p.email ? ` · ${p.email}` : ''}</small>
+                  <b>{p.name || p.email || p.pseudonym}</b>
+                  {!p.onboarded && (
+                    <>
+                      {' '}
+                      <small>(quiz not finished)</small>
+                    </>
+                  )}
+                  <br />
+                  <small>
+                    {p.pseudonym}
+                    {p.name && p.email ? ` · ${p.email}` : ''}
+                  </small>
                 </td>
                 <td className="r">{p.daysShown}</td>
                 <td className="r">{p.daysWritten}</td>
@@ -123,15 +174,19 @@ function Console({ data, live, onExport }) {
   const d = data;
   return (
     <section>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
+      <div className="row between">
         <div>
           <h1>Researcher console</h1>
           <p className="sub">
-            Pilot day {d.pilotDay} · {s(d.participants, 'participant')} · {d.entries} entries · classifier: {d.classifier}
+            Pilot day {d.pilotDay} · {s(d.participants, 'participant')} · {d.entries} entries · classifier:{' '}
+            {d.classifier}
             {d.failedAnalyses ? ` · ${d.failedAnalyses} analyses pending` : ''}
           </p>
         </div>
-        <span className={`live ${live.ok ? '' : 'off'}`}><i /><span>{live.text}</span></span>
+        <span className={`live ${live.ok ? '' : 'off'}`}>
+          <i />
+          <span>{live.text}</span>
+        </span>
       </div>
       <Kpis d={d} />
       <Participants rows={d.table} />
@@ -139,22 +194,35 @@ function Console({ data, live, onExport }) {
         <div className="box">
           <b>Latest activity</b>
           <ul className="feed">
-            {d.feed.length === 0 && <li style={{ color: '#8B89A3' }}>Nothing yet.</li>}
+            {d.feed.length === 0 && <li className="nothing">Nothing yet.</li>}
             {d.feed.map((e, i) => (
               <li key={i}>
                 <time>{when(e.at)}</time>
-                <span>{e.who} {e.what}{e.zone ? ` · ${e.zone}` : ''} {e.kind && <span className={`tag ${e.kind}`}>{e.kind}</span>}</span>
+                <span>
+                  {e.who} {e.what}
+                  {e.zone ? ` · ${e.zone}` : ''} {e.kind && <span className={`tag ${e.kind}`}>{e.kind}</span>}
+                </span>
               </li>
             ))}
           </ul>
         </div>
         <div className="box">
           <b>Export</b>
-          <p>One row per question shown: pseudonym, day, slot, zone, reason, chosen, first pick, answered, rating, explanation opened.</p>
-          <p style={{ marginTop: 14 }}><button className="main" onClick={onExport}>Export CSV</button></p>
+          <p>
+            One row per question shown: pseudonym, day, slot, zone, reason, chosen, first pick, answered, rating,
+            explanation opened.
+          </p>
+          <p className="action">
+            <button className="main" onClick={onExport}>
+              Export CSV
+            </button>
+          </p>
         </div>
       </div>
-      <p className="note">Entry texts are never loaded here. Names and e-mails are shown on this page only; the CSV export keeps pseudonyms. Updates every 5 seconds.</p>
+      <p className="note">
+        Entry texts are never loaded here. Names and e-mails are shown on this page only; the CSV export keeps
+        pseudonyms. Updates every 5 seconds.
+      </p>
     </section>
   );
 }
@@ -167,8 +235,14 @@ function ResearchApp() {
   const timer = useRef(0);
 
   const forget = useCallback((msg) => {
-    try { sessionStorage.removeItem(KEY); } catch { /* ignore */ }
-    setPassword(''); setData(null); setMessage(msg);
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* ignore */
+    }
+    setPassword('');
+    setData(null);
+    setMessage(msg);
   }, []);
 
   /* "real-time": fetch every 5 seconds while the tab is visible */
@@ -180,37 +254,75 @@ function ResearchApp() {
       try {
         const summary = await (await call('summary', password)).json();
         if (stopped) return;
-        try { sessionStorage.setItem(KEY, password); } catch { /* ignore */ }
-        setData(summary); setMessage(null);
-        setLive({ ok: true, text: `live · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` });
+        try {
+          sessionStorage.setItem(KEY, password);
+        } catch {
+          /* ignore */
+        }
+        setData(summary);
+        setMessage(null);
+        setLive({
+          ok: true,
+          text: `live · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`,
+        });
       } catch (e) {
         if (stopped) return;
-        if (e.status === 401 || e.status === 404) { forget(e.message); return; }
+        if (e.status === 401 || e.status === 404) {
+          forget(e.message);
+          return;
+        }
         setLive({ ok: false, text: 'connection lost — retrying' });
       }
       if (!document.hidden && !stopped) timer.current = setTimeout(tick, 5000);
     };
-    const onVisible = () => { if (!document.hidden) tick(); };
+    const onVisible = () => {
+      if (!document.hidden) tick();
+    };
     document.addEventListener('visibilitychange', onVisible);
     tick();
-    return () => { stopped = true; clearTimeout(timer.current); document.removeEventListener('visibilitychange', onVisible); };
+    return () => {
+      stopped = true;
+      clearTimeout(timer.current);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [password, forget]);
 
   async function exportCsv() {
     const blob = await (await call('export.csv', password)).blob();
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `pilot-${new Date().toISOString().slice(0, 10)}.csv` });
-    document.body.appendChild(a); a.click(); a.remove();
+    const a = Object.assign(document.createElement('a'), {
+      href: URL.createObjectURL(blob),
+      download: `pilot-${new Date().toISOString().slice(0, 10)}.csv`,
+    });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   return (
     <>
-      <div className="bar"><b>researcher console</b><span>researcher role</span></div>
+      <div className="bar">
+        <b>researcher console</b>
+        <span>researcher role</span>
+      </div>
       <main>
-        {data ? <Console data={data} live={live} onExport={exportCsv} />
-          : <Login message={message} onOpen={(value) => { setMessage(null); setPassword(value); }} />}
+        {data ? (
+          <Console data={data} live={live} onExport={exportCsv} />
+        ) : (
+          <Login
+            message={message}
+            onOpen={(value) => {
+              setMessage(null);
+              setPassword(value);
+            }}
+          />
+        )}
       </main>
     </>
   );
 }
 
-createRoot(document.getElementById('root')).render(<StrictMode><ResearchApp /></StrictMode>);
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <ResearchApp />
+  </StrictMode>,
+);

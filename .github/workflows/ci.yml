@@ -49,8 +49,16 @@ jobs:
         run: npm audit --audit-level=high
         continue-on-error: true
 
-      - name: Build the React interface
+      - name: Lint and formatting of the front-end
+        run: |
+          npm run lint
+          npm run format:check
+
+      - name: Type-check and build the React interface
         run: npm run build
+
+      - name: Front-end tests (Vitest + Testing Library)
+        run: npm run test:client
 
       - name: Run the test suite
         run: npm test

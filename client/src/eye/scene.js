@@ -33,7 +33,10 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
-const sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const sm = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
 /* ---------------------------------------------------------------------
@@ -42,7 +45,7 @@ const easeInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) 
 
 // Ashima 3D simplex noise (MIT). Sampling it at (cos a, sin a)·k makes
 // the iris pattern seamless around the circle.
-const NOISE = /* glsl */`
+const NOISE = /* glsl */ `
 vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x,289.0);}
 vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
 float snoise(vec3 v){
@@ -67,7 +70,7 @@ float snoise(vec3 v){
 float fbm(vec3 p){float f=0.0,a=0.5; for(int i=0;i<4;i++){f+=a*snoise(p); p*=2.03; a*=0.5;} return f;}
 `;
 
-const VS_UV = /* glsl */`
+const VS_UV = /* glsl */ `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
 `;
@@ -92,14 +95,14 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 // against t (0 at the pupil edge, 1 at the limbus) and stretches with it,
 // as a real iris does.
 // ---------------------------------------------------------------------
-const T_MAX = 2.2;            // texture covers t ∈ [0, 2.2]: iris, then sclera
+const T_MAX = 2.2; // texture covers t ∈ [0, 2.2]: iris, then sclera
 
-const BAKE_VS = /* glsl */`
+const BAKE_VS = /* glsl */ `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
-const BAKE_FS = /* glsl */`
+const BAKE_FS = /* glsl */ `
 varying vec2 vUv;
 ${NOISE}
 const float TAU = 6.28318530718;
@@ -150,7 +153,7 @@ void main(){
 }
 `;
 
-const IRIS_FS = /* glsl */`
+const IRIS_FS = /* glsl */ `
 uniform float uTime, uP, uDilate;
 uniform vec2 uPar;
 uniform sampler2D uIris;
@@ -203,7 +206,7 @@ void main(){
 `;
 
 // The tunnel. Each line has a tail and a head vertex; all motion is here.
-const LINES_VS = /* glsl */`
+const LINES_VS = /* glsl */ `
 uniform float uTravel, uWarp, uBase, uTime;
 attribute vec4 aSeed;      // angle, radius, z offset, speed
 attribute float aEnd;      // 0 tail, 1 head
@@ -224,7 +227,7 @@ void main(){
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
 }
 `;
-const LINES_FS = /* glsl */`
+const LINES_FS = /* glsl */ `
 uniform float uOpacity;
 varying float vA; varying float vHue; varying float vEnd;
 void main(){
@@ -234,7 +237,7 @@ void main(){
 }
 `;
 
-const DUST_VS = /* glsl */`
+const DUST_VS = /* glsl */ `
 uniform float uTime, uPR;
 attribute float aSize;
 varying float vFade;
@@ -249,7 +252,7 @@ void main(){
   gl_Position = projectionMatrix * mv;
 }
 `;
-const DUST_FS = /* glsl */`
+const DUST_FS = /* glsl */ `
 uniform float uOpacity;
 varying float vFade;
 void main(){
@@ -259,7 +262,7 @@ void main(){
 }
 `;
 
-const CORE_FS = /* glsl */`
+const CORE_FS = /* glsl */ `
 uniform float uCore;
 varying vec2 vUv;
 void main(){
@@ -274,7 +277,7 @@ void main(){
 const GRADE = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uCA: { value: 0 }, uFlash: { value: 0 } },
   vertexShader: VS_UV,
-  fragmentShader: /* glsl */`
+  fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform float uTime, uCA, uFlash; varying vec2 vUv;
     void main(){
       vec2 c = vUv - 0.5; float d = length(c);
@@ -304,15 +307,27 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
      State
      --------------------------------------------------------------------- */
   const st = {
-    phase: 'rest',            // rest → quiz → done
-    p: 0, target: 0,          // depth, and where it is heading
-    warp: 0, travel: 0, time: 0,
-    mx: 0, my: 0, smx: 0, smy: 0, flash: 0, flashing: 0, z0: 2.4, step: 0, busy: false,
+    phase: 'rest', // rest → quiz → done
+    p: 0,
+    target: 0, // depth, and where it is heading
+    warp: 0,
+    travel: 0,
+    time: 0,
+    mx: 0,
+    my: 0,
+    smx: 0,
+    smy: 0,
+    flash: 0,
+    flashing: 0,
+    z0: 2.4,
+    step: 0,
+    busy: false,
   };
   let renderer, composer, bloom, grade, scene, camera, irisMat, linesMat, dustMat, coreMat, core, irisMesh;
-  let bake = null;                          // { rt, scene, cam, strip, strips } until the iris is baked
-  let raf = 0, last = 0, frames = 0;
-
+  let bake = null; // { rt, scene, cam, strip, strips } until the iris is baked
+  let raf = 0,
+    last = 0,
+    frames = 0;
 
   /* ---------------------------------------------------------------------
      Quality. `scale` is pixels per CSS pixel. It starts at the screen's own
@@ -325,7 +340,8 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
   const Q = { scale: DPR, max: DPR, bloom: true, sum: 0, n: 0, changed: 0 };
 
   function applyQuality() {
-    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    const w = host.clientWidth || innerWidth,
+      h = host.clientHeight || innerHeight;
     renderer.setPixelRatio(Q.scale);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(Q.scale);
@@ -336,18 +352,22 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
 
   function adapt(ms, now) {
     frames += 1;
-    if (frames < 30 || bake) return;          // shader compile and baking: not representative
-    Q.sum += ms; Q.n += 1;
+    if (frames < 30 || bake) return; // shader compile and baking: not representative
+    Q.sum += ms;
+    Q.n += 1;
     if (Q.n < 40) return;
     const avg = Q.sum / Q.n;
-    Q.sum = 0; Q.n = 0;
+    Q.sum = 0;
+    Q.n = 0;
     if (now - Q.changed < 1200) return;
-    if (avg > 22) {                           // slower than ~45 fps
+    if (avg > 22) {
+      // slower than ~45 fps
       if (Q.scale > 1.01) Q.scale = Math.max(1, Q.scale - 0.25);
       else if (Q.bloom) Q.bloom = false;
       else if (Q.scale > 0.76) Q.scale = 0.75;
       else return;
-    } else if (avg < 12) {                    // comfortably above 60 fps
+    } else if (avg < 12) {
+      // comfortably above 60 fps
       if (Q.scale < 0.99) Q.scale = 1;
       else if (!Q.bloom) Q.bloom = true;
       else if (Q.scale < Q.max - 0.01) Q.scale = Math.min(Q.max, Q.scale + 0.25);
@@ -360,7 +380,8 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
   /** Renders the next strip of the polar iris texture. Eight strips, one per frame. */
   function bakeStrip() {
     const { rt, scene: bs, cam, strips } = bake;
-    const h = rt.height / strips, y = bake.strip * h;
+    const h = rt.height / strips,
+      y = bake.strip * h;
     const auto = renderer.autoClear;
     renderer.autoClear = false;
     rt.scissor.set(0, y, rt.width, h);
@@ -375,7 +396,7 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
       bs.children[0].geometry.dispose();
       bs.children[0].material.dispose();
       bake = null;
-      canvas.classList.add('ready');       // fade the scene in once the eye is whole
+      canvas.classList.add('ready'); // fade the scene in once the eye is whole
     }
   }
 
@@ -385,35 +406,54 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
   function build() {
     try {
       renderer = new THREE.WebGLRenderer({
-        canvas: canvas, antialias: false, powerPreference: 'high-performance',
-        stencil: false, depth: true, failIfMajorPerformanceCaveat: false,
+        canvas: canvas,
+        antialias: false,
+        powerPreference: 'high-performance',
+        stencil: false,
+        depth: true,
+        failIfMajorPerformanceCaveat: false,
       });
-    } catch { return false; }
+    } catch {
+      return false;
+    }
     if (!renderer.getContext()) return false;
     renderer.setClearColor(0x05030b, 1);
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost(); });
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      onLost();
+    });
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(50, 1, 0.01, 120);
 
     // core glow at the end of the tunnel
     coreMat = new THREE.ShaderMaterial({
-      uniforms: { uCore: { value: 0 } }, vertexShader: VS_UV, fragmentShader: CORE_FS,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      uniforms: { uCore: { value: 0 } },
+      vertexShader: VS_UV,
+      fragmentShader: CORE_FS,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     core = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), coreMat);
     scene.add(core);
 
     // tunnel threads
     const N = small ? 1600 : 2400;
-    const seed = new Float32Array(N * 8), end = new Float32Array(N * 2), hue = new Float32Array(N * 2);
+    const seed = new Float32Array(N * 8),
+      end = new Float32Array(N * 2),
+      hue = new Float32Array(N * 2);
     for (let i = 0; i < N; i += 1) {
       const ang = Math.random() * Math.PI * 2;
       const rad = 0.18 + Math.pow(Math.random(), 1.7) * 2.4;
-      const z0 = Math.random() * 42, sp = 0.6 + Math.random() * 0.9, h = Math.random();
+      const z0 = Math.random() * 42,
+        sp = 0.6 + Math.random() * 0.9,
+        h = Math.random();
       for (let k = 0; k < 2; k += 1) {
         const v = i * 2 + k;
-        seed.set([ang, rad, z0, sp], v * 4); end[v] = k; hue[v] = h;
+        seed.set([ang, rad, z0, sp], v * 4);
+        end[v] = k;
+        hue[v] = h;
       }
     }
     const lg = new THREE.BufferGeometry();
@@ -422,9 +462,18 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
     lg.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
     lg.setAttribute('aHue', new THREE.BufferAttribute(hue, 1));
     linesMat = new THREE.ShaderMaterial({
-      uniforms: { uTravel: { value: 0 }, uWarp: { value: 0 }, uBase: { value: 0 }, uTime: { value: 0 }, uOpacity: { value: 0.1 } },
-      vertexShader: LINES_VS, fragmentShader: LINES_FS,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      uniforms: {
+        uTravel: { value: 0 },
+        uWarp: { value: 0 },
+        uBase: { value: 0 },
+        uTime: { value: 0 },
+        uOpacity: { value: 0.1 },
+      },
+      vertexShader: LINES_VS,
+      fragmentShader: LINES_FS,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     const lines = new THREE.LineSegments(lg, linesMat);
     lines.frustumCulled = false;
@@ -434,29 +483,51 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
     const gl2 = renderer.capabilities.isWebGL2;
     const big = !small && renderer.capabilities.maxTextureSize >= 4096;
     const rt = new THREE.WebGLRenderTarget(big ? 4096 : 2048, big ? 1024 : 512, {
-      depthBuffer: false, generateMipmaps: true,
-      minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
-      wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping,
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
     });
     rt.texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const bakeScene = new THREE.Scene();
-    bakeScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2),
-      new THREE.ShaderMaterial({ vertexShader: BAKE_VS, fragmentShader: BAKE_FS, depthTest: false, depthWrite: false })));
+    bakeScene.add(
+      new THREE.Mesh(
+        new THREE.PlaneGeometry(2, 2),
+        new THREE.ShaderMaterial({
+          vertexShader: BAKE_VS,
+          fragmentShader: BAKE_FS,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      ),
+    );
     bake = { rt, scene: bakeScene, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), strip: 0, strips: 8 };
-    renderer.setRenderTarget(rt); renderer.clear(); renderer.setRenderTarget(null);
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.setRenderTarget(null);
 
     // the iris: opaque, so its depth hides the tunnel everywhere but the pupil
     irisMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 }, uP: { value: 0 }, uDilate: { value: 0 }, uPar: { value: new THREE.Vector2() },
-        uIris: { value: rt.texture } },
+      uniforms: {
+        uTime: { value: 0 },
+        uP: { value: 0 },
+        uDilate: { value: 0 },
+        uPar: { value: new THREE.Vector2() },
+        uIris: { value: rt.texture },
+      },
       defines: { HAS_GRAD: gl2 ? 1 : 0 },
-      vertexShader: VS_UV, fragmentShader: IRIS_FS,
+      vertexShader: VS_UV,
+      fragmentShader: IRIS_FS,
     });
     irisMesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), irisMat);
     scene.add(irisMesh);
 
     // dust in front of the eye
-    const D = small ? 220 : 360, dp = new Float32Array(D * 3), ds = new Float32Array(D);
+    const D = small ? 220 : 360,
+      dp = new Float32Array(D * 3),
+      ds = new Float32Array(D);
     for (let i = 0; i < D; i += 1) {
       dp.set([(Math.random() - 0.5) * 3.2, (Math.random() - 0.5) * 2.2, Math.random() * 2.4 + 0.05], i * 3);
       ds[i] = 0.4 + Math.random() * 1.2;
@@ -466,8 +537,11 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
     dg.setAttribute('aSize', new THREE.BufferAttribute(ds, 1));
     dustMat = new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uPR: { value: 1 }, uOpacity: { value: 0.32 } },
-      vertexShader: DUST_VS, fragmentShader: DUST_FS,
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+      vertexShader: DUST_VS,
+      fragmentShader: DUST_FS,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
     });
     const dust = new THREE.Points(dg, dustMat);
     dust.frustumCulled = false;
@@ -485,14 +559,15 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
 
     addEventListener('resize', resize);
     resize();
-    renderer.compile(scene, camera);          // compile the shaders now, not on the first visible frame
+    renderer.compile(scene, camera); // compile the shaders now, not on the first visible frame
 
     return true;
   }
 
   function resize() {
     if (!renderer) return;
-    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    const w = host.clientWidth || innerWidth,
+      h = host.clientHeight || innerHeight;
     applyQuality();
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -526,8 +601,7 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
     const p = st.p;
     // Zoom by a constant factor per step (log distance) down to 0.25, then through the pupil.
     const k = 0.68;
-    const camZ = p < k ? st.z0 * Math.pow(0.25 / st.z0, p / k)
-                       : 0.25 - 1.05 * easeInOut((p - k) / (1 - k));
+    const camZ = p < k ? st.z0 * Math.pow(0.25 / st.z0, p / k) : 0.25 - 1.05 * easeInOut((p - k) / (1 - k));
     const par = 1 - sm(0, 0.7, p);
     const breathe = st.phase === 'rest' ? Math.sin(st.time * 0.5) * 0.02 : 0;
     camera.position.set(st.smx * 0.09 * par, -st.smy * 0.07 * par, camZ + breathe);
@@ -550,7 +624,7 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
     linesMat.uniforms.uWarp.value = calm ? 0 : Math.min(st.warp, 1.5);
     linesMat.uniforms.uBase.value = base;
     linesMat.uniforms.uTime.value = st.time;
-    linesMat.uniforms.uOpacity.value = 0.10 + 1.05 * sm(0.25, 0.8, p);
+    linesMat.uniforms.uOpacity.value = 0.1 + 1.05 * sm(0.25, 0.8, p);
 
     dustMat.uniforms.uTime.value = st.time;
     dustMat.uniforms.uOpacity.value = 0.32 * (1 - sm(0.6, 0.85, p));
@@ -573,19 +647,34 @@ export function createEyeScene(host, canvas, { onLost, onDepth }) {
   if (!build()) return null;
   return {
     /** Where the camera is heading: 0 in front of the eye, 1 deep in the tunnel. */
-    setTarget(depth) { st.target = depth; },
+    setTarget(depth) {
+      st.target = depth;
+    },
     /** Jump straight there (resuming a half-finished quiz). */
-    jump(depth) { st.target = depth; st.p = depth; },
+    jump(depth) {
+      st.target = depth;
+      st.p = depth;
+    },
     /** 'rest' (the eye breathes), 'quiz' or 'done'. */
-    setPhase(phase) { st.phase = phase; },
+    setPhase(phase) {
+      st.phase = phase;
+    },
     /** A push forward after an answer; stronger the deeper the camera is. */
-    kick(strength) { if (!calm) st.warp = strength === undefined ? 0.25 + 0.9 * st.p : strength; },
+    kick(strength) {
+      if (!calm) st.warp = strength === undefined ? 0.25 + 0.9 * st.p : strength;
+    },
     /** The white flash before the diary opens. */
-    flash() { st.flashing = performance.now(); },
+    flash() {
+      st.flashing = performance.now();
+    },
     /** The pointer, from -1 to 1 on each axis, for a little parallax. */
-    pointer(x, y) { st.mx = x; st.my = y; },
+    pointer(x, y) {
+      st.mx = x;
+      st.my = y;
+    },
     start() {
-      last = 0; frames = 0;
+      last = 0;
+      frames = 0;
       cancelAnimationFrame(raf);
       resize();
       raf = requestAnimationFrame(frame);

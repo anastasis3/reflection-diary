@@ -67,8 +67,9 @@ if (!url) {
     assert.equal(r.status, 201, r.text);
     const auth = (req) => req.set('authorization', `Bearer ${r.body.token}`);
     const { body: state } = await auth(request(app).get('/api/onboarding'));
+    // answers 1-4 only: a zone at weight 1 cannot be boosted, which would make the pick test depend on chance
     for (const [i, s] of state.statements.entries()) {
-      await auth(request(app).post('/api/onboarding/answers').send({ zoneId: s.zoneId, value: (i % 5) + 1 }));
+      await auth(request(app).post('/api/onboarding/answers').send({ zoneId: s.zoneId, value: (i % 4) + 1 }));
     }
     await auth(request(app).post('/api/onboarding/complete'));
     return { auth, user: r.body.user };

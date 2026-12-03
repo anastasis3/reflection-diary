@@ -13,3 +13,5 @@ process.env.SUPABASE_URL = '';
 process.env.SUPABASE_SECRET_KEY = '';
 process.env.SUPABASE_SERVICE_ROLE_KEY = '';
 process.env.APP_URL = '';
+process.env.RESEARCH_PASSWORD = '';
+process.env.LOG_LEVEL = '';

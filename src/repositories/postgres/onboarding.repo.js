@@ -1,24 +1,33 @@
-/** Onboarding answers — PostgreSQL driver. Table: onboarding_answers. */
-import { query } from '../../data/db.js';
+/** Onboarding answers — PostgreSQL driver (Drizzle ORM). Table: onboarding_answers. */
+import { eq, sql } from 'drizzle-orm';
+import { orm } from '../../data/db.js';
+import { onboardingAnswers } from '../../data/schema.js';
 
-const COLS = `user_id as "userId", zone_id as "zoneId", value, answered_at as "answeredAt"`;
+const COLS = {
+  userId: onboardingAnswers.userId,
+  zoneId: onboardingAnswers.zoneId,
+  value: onboardingAnswers.value,
+  answeredAt: onboardingAnswers.answeredAt,
+};
 
 export async function listForUser(userId) {
-  return query(`select ${COLS} from onboarding_answers where user_id = $1`, [userId]);
+  return orm().select(COLS).from(onboardingAnswers).where(eq(onboardingAnswers.userId, userId));
 }
 
 export async function upsert(userId, zoneId, value) {
-  const [row] = await query(
-    `insert into onboarding_answers (user_id, zone_id, value) values ($1, $2, $3)
-     on conflict (user_id, zone_id) do update set value = excluded.value, answered_at = now()
-     returning ${COLS}`,
-    [userId, zoneId, value],
-  );
+  const [row] = await orm()
+    .insert(onboardingAnswers)
+    .values({ userId, zoneId, value })
+    .onConflictDoUpdate({
+      target: [onboardingAnswers.userId, onboardingAnswers.zoneId],
+      set: { value, answeredAt: sql`now()` },
+    })
+    .returning(COLS);
   return row;
 }
 
 export async function removeAllForUser(userId) {
-  await query('delete from onboarding_answers where user_id = $1', [userId]);
+  await orm().delete(onboardingAnswers).where(eq(onboardingAnswers.userId, userId));
 }
 
 export default { listForUser, upsert, removeAllForUser };

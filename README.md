@@ -43,6 +43,9 @@ npm run build     # builds the React interface into dist/ (npm start does it fir
 npm run dev       # the API, restarting on every change
 npm run dev:client  # the interface with hot reload on :5173 (needs npm run dev)
 npm test          # the server tests (node --test)
+npm run test:unit # the unit tests of the business logic only
+npm run test:coverage:unit  # their coverage of src/services (gate: 70%, Node 22)
+npm run test:coverage       # coverage of all of src/ (gate: 80% lines, Node 22)
 npm run test:client # the front-end tests (Vitest + Testing Library)
 npm run check     # lint, formatting, types, and both test suites
 npm run seed      # a demo account with a month of history (memory driver)
@@ -69,11 +72,12 @@ src/                     the server
   repositories/          the only code that touches stored data
     index.js             picks the driver from DB_DRIVER
     memory/              JSON file — tests, CI, a quick local run
-    postgres/            PostgreSQL + Supabase Auth — the deployment
-  middleware/            authentication, validation, errors, logging
+    postgres/            PostgreSQL (Drizzle ORM) + Supabase Auth — the deployment
+  middleware/            authentication, validation, errors, request log + request id
   validators/            every shape the API accepts, as Zod schemas
-  data/                  zones, question bank, JSON store, pg pool, Supabase client
-  utils/                 errors, password hashing, AES-256-GCM, dates
+  data/                  zones, question bank, JSON store, Supabase client,
+                         db.js (pg pool + Drizzle), schema.js (the tables for the ORM)
+  utils/                 errors, logger (pino), password hashing, AES-256-GCM, dates
   app.js                 assembles Express
   server.js              starts it
 
@@ -100,9 +104,11 @@ supabase/
   local/00_auth_stub.sql stands in for Supabase Auth on a plain PostgreSQL
 
 tests/
-  unit/                  the algorithms, with no HTTP and no database
+  unit/                  the business logic, with no HTTP: the algorithms, the services,
+                         the Claude calls (fetch stubbed)
   integration/           the real application, driven over HTTP (memory driver)
-  postgres/              the same API on a real PostgreSQL (needs TEST_DATABASE_URL)
+  postgres/              the API and every repository on a real PostgreSQL
+                         (needs TEST_DATABASE_URL)
 
 docs/
   openapi.yaml           the API, described once
@@ -156,7 +162,24 @@ Chosen by `DB_DRIVER`:
 | accounts | e-mail + scrypt hash in the file | Supabase Auth (`auth.users`) |
 | entry text | plain, in the local file | AES-256-GCM ciphertext (`ENTRY_ENCRYPTION_KEY`) |
 | audit trail | written by `weights.repo.js` | written by the trigger `record_weight_change()` |
+| queries | plain JavaScript over the JSON collections | Drizzle ORM over the tables in `src/data/schema.js` |
 | used by | tests, CI, a quick local run | the pilot |
+
+**The ORM.** The PostgreSQL repositories build every query with
+[Drizzle ORM](https://orm.drizzle.team) from the typed table objects in
+`src/data/schema.js` (`select().from(entries).where(eq(entries.userId, id))`),
+so a column is referred to by an object, not by a string, and values are always
+sent as parameters. The schema itself is owned by the SQL migrations in
+`supabase/migrations/`, because they also hold what an ORM does not model:
+CHECK constraints, row level security, the audit trigger and the KPI views.
+`tests/postgres/repositories.test.js` calls every repository function against
+those migrations in CI, so the two cannot drift apart unnoticed.
+
+**Logging.** One JSON line per event (pino), to stdout, where Render collects
+it. Every request gets an id (`X-Request-Id`, kept from a proxy or generated),
+and every line written while handling it carries that id; an unexpected error
+is logged with its stack and the participant's 500 response carries the same
+id. Bodies, passwords and tokens are never logged. `LOG_LEVEL` sets the level.
 
 The JSON collections are named after the database tables and hold the same
 columns. In both cases the API issues its own access token; with Supabase,
@@ -344,13 +367,22 @@ Not an afterthought — several of these decisions shaped the markup:
 
 ```bash
 npm test              # the server: the built-in Node test runner
-npm run test:coverage
+npm run test:unit     # the unit tests only
+npm run test:coverage:unit  # unit-test coverage of src/services, fails under 70%
+npm run test:coverage       # coverage of src/ by the whole suite, fails under 80% of lines
 npm run test:client   # the interface: Vitest + Testing Library (see docs/frontend.md)
 ```
 
 The server tests use the built-in Node test runner, with `supertest` for HTTP.
 
-**`tests/unit/`** — the algorithms, with no HTTP and no database.
+**`tests/unit/`** — the business logic, with no HTTP.
+`services.test.js` calls the services directly over the in-memory
+repositories: the weight update, the manual edit and its three-zone rule, the
+choice boost, the daily three, the explanation, saving an entry (classified,
+no consent, classifier down, expired or already answered question).
+`claude.test.js` checks both Claude calls with `fetch` stubbed: what is sent,
+how the answer is read, the one retry when the API is busy and none for a bad
+key.
 `selection.test.js` hands the rule a scripted sequence of "random" numbers and
 asserts what it must produce, then checks on 2,000 draws that every day has
 three different zones, exactly one control, no muted zone, and that the
@@ -361,8 +393,10 @@ checks the contract the rest of the application relies on — nine scores,
 always, each between 0 and 1.
 
 **`tests/postgres/`** — the Supabase driver against a real PostgreSQL with the
-real migrations: every query, trigger and constraint, and the encryption of
-entry text. Runs in CI; locally with `TEST_DATABASE_URL` set.
+real migrations: `postgres.test.js` drives the API through it,
+`repositories.test.js` calls every repository function (Drizzle ORM) and checks
+the shapes the services rely on. Every query, trigger and constraint, and the
+encryption of entry text. Runs in CI; locally with `TEST_DATABASE_URL` set.
 
 **`tests/integration/`** — the real application, over HTTP, through
 `createApp()`: the same middleware, routes, validation and error handling the
@@ -391,7 +425,9 @@ Some of what they pin down:
 `.github/workflows/ci.yml`, on every push and pull request to `main`:
 
 1. **Tests** on Node 20 and 22. `npm ci`, `node --check` on every source file,
-   `npm audit` as advisory, then the suite.
+   `npm audit` as advisory, then the suite. On Node 22 also the coverage
+   gates: unit tests over `src/services` at least 70%, the whole suite over
+   `src/` at least 80% of lines.
 2. **Smoke** — starts the real server and takes an account from registration
    through the quiz to a saved entry with `curl`. A suite can pass while the
    process itself fails to start; this catches that.
@@ -426,7 +462,14 @@ configuration surface is one short file. See `.env.example`.
 | `EXPLORATION_RATE` | 0.15 | how often slot B explores a quiet zone |
 | `CHOICE_BOOST` | 0.03 | how much picking a question moves its zone |
 | `ADAPTATION_ALPHA` | 0.3 | the learning rate of the weight update |
-| `CLASSIFIER` | keyword | `failing` exercises the degraded path |
+| `CLASSIFIER` | keyword | `claude` for the Claude classifier; `failing` exercises the degraded path |
+| `QUESTIONS` | bank | `claude`: Claude writes the two adaptive questions of the day |
+| `ANTHROPIC_API_KEY` | | required with `CLASSIFIER=claude` or `QUESTIONS=claude` |
+| `CLAUDE_MODEL` | claude-haiku-5-5 | |
+| `CLAUDE_TIMEOUT_MS`, `CLAUDE_QUESTION_TIMEOUT_MS`, `CLAUDE_RETRY_DELAY_MS` | 15000, 8000, 1000 | |
+| `RESEARCH_PASSWORD` | | turns on the researcher console (`/research.html`, `/api/research/*`) |
+| `APP_URL` | | the public address; the password-reset e-mail links to `APP_URL/reset.html` |
+| `LOG_LEVEL` | info | `debug`, `info`, `warn`, `error` or `silent` (the tests run silent) |
 
 `checkConfig()` refuses to start in production with the development secret,
 with a rate outside 0…1, or with `DB_DRIVER=supabase` and any of its four
@@ -453,10 +496,11 @@ variables missing.
   database.
 * "Not found" and "not yours" give the same `404`, so a known id is not enough
   to learn that something exists.
-* An unexpected error is logged with its stack on the server and answered with
+* An unexpected error is logged with its stack (and the request id) on the server and answered with
   a flat 500 — an unexpected message may contain a file path, a query, or a
   value from someone's entry.
-* The request log records no bodies. Bodies here contain diary entries.
+* The request log records no bodies, no query strings and no tokens. Bodies
+  here contain diary entries.
 * Everything the browser shows from a person's own text is rendered by React
   as text, never as HTML (there is no `dangerouslySetInnerHTML` anywhere), so
   an entry cannot run as code.

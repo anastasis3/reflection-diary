@@ -52,6 +52,8 @@ tags:
   - name: Profile
   - name: History
   - name: Privacy
+  - name: Research
+    description: The researcher console. Not for participants; guarded by a password, not by a token.
 
 security:
   - bearerAuth: []
@@ -900,6 +902,74 @@ paths:
                       weights: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /research/summary:
+    get:
+      tags: [Research]
+      summary: The pilot's numbers for the researcher
+      description: |
+        KPI1 (share of first picks that were adaptive, against 66.7% for blind
+        picking), KPI2 (share rated relevant, adaptive vs random), a row per
+        participant and the latest events. Never contains the text of an entry.
+        Switched off (404) unless `RESEARCH_PASSWORD` is set on the server.
+      security:
+        - researchPassword: []
+      responses:
+        '200':
+          description: 'The summary. Sent with `Cache-Control: no-store`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  generatedAt: { type: string, format: date-time }
+                  pilotDay: { type: integer }
+                  participants: { type: integer }
+                  entries: { type: integer }
+                  failedAnalyses: { type: integer }
+                  classifier: { type: string, examples: [claude] }
+                  kpi1:
+                    type: object
+                    properties:
+                      firstPicks: { type: integer }
+                      adaptive: { type: integer }
+                      percentAdaptive: { type: [number, 'null'] }
+                      percentExpected: { type: number, examples: [66.7] }
+                      deltaPoints: { type: [number, 'null'] }
+                  kpi2:
+                    type: object
+                    description: '`adaptive` and `random`, each `{ rated, liked, percent }`.'
+                  table: { type: array, items: { type: object } }
+                  feed: { type: array, items: { type: object } }
+        '401':
+          description: Wrong or missing researcher password.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: The researcher console is turned off.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  /research/export.csv:
+    get:
+      tags: [Research]
+      summary: The pilot data as CSV, one row per question shown
+      description: |
+        Columns: participant, day, slot, zone, reason, text_source, chosen,
+        first_pick, answered, rating, explanation_opened. Participants appear
+        as pseudonyms (P-001…); no e-mail, account id or entry text.
+      security:
+        - researchPassword: []
+      responses:
+        '200':
+          description: The CSV file, as an attachment named `pilot-YYYY-MM-DD.csv`.
+          content:
+            text/csv:
+              schema: { type: string }
+        '401':
+          description: Wrong or missing researcher password.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '404':
+          description: The researcher console is turned off.
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -907,6 +977,11 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: The token returned by `/auth/register` or `/auth/login`.
+    researchPassword:
+      type: apiKey
+      in: header
+      name: x-research-password
+      description: The value of `RESEARCH_PASSWORD` on the server.
 
   parameters:
     PromptShownId:
@@ -1191,6 +1266,9 @@ components:
             message:
               type: string
               description: Written for the participant; safe to show in the interface.
+            requestId:
+              type: string
+              description: On a 500 only. The same id as the X-Request-Id response header and the server log line.
             details:
               description: On a 422, one entry per field that needs correcting.
               type: array

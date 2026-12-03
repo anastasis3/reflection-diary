@@ -10,36 +10,10 @@
  *   KPI2 relevance  share rated "relevant": adaptive vs random questions
  */
 import config from '../config/index.js';
+import { researchRepo } from '../repositories/index.js';
 
 /** Raw rows from whichever driver is in use, in one shape. */
-async function loadRows() {
-  if (config.storage.driver === 'supabase') {
-    const { query } = await import('../data/db.js');
-    const [profiles, shown, entries] = await Promise.all([
-      query(`select p.id, p.created_at as "createdAt", p.onboarding_completed_at as "onboardingCompletedAt",
-                    p.display_name as "displayName", u.email
-             from profiles p left join auth.users u on u.id = p.id
-             order by p.created_at`),
-      query(`select user_id as "userId", zone_id as "zoneId", selection_reason as "selectionReason",
-                    shown_on as "shownOn", slot, was_chosen as "wasChosen", chosen_at as "chosenAt",
-                    was_answered as "wasAnswered", relevance_rating as "relevanceRating",
-                    rated_at as "ratedAt", explanation_opened as "explanationOpened",
-                    text_source as "textSource"
-             from prompts_shown`),
-      query(`select user_id as "userId", created_at as "createdAt", status from entries`),
-    ]);
-    return { profiles, shown, entries };
-  }
-  const { default: store } = await import('../data/store.js');
-  const s = store.state;
-  return {
-    profiles: [...s.profiles]
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-      .map((p) => ({ ...p, email: s.users.find((u) => u.id === p.id)?.email ?? null })),
-    shown: s.promptsShown,
-    entries: s.entries.map(({ userId, createdAt, status }) => ({ userId, createdAt, status })),
-  };
-}
+const loadRows = () => researchRepo.loadRows();
 
 const pct = (part, whole) => (whole ? Math.round((part / whole) * 1000) / 10 : null);
 const isAdaptive = (r) => r.selectionReason !== 'baseline_random';

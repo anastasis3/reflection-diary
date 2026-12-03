@@ -9,6 +9,7 @@ import { randomUUID, randomBytes } from 'node:crypto';
 import store from '../../data/store.js';
 import ApiError from '../../utils/ApiError.js';
 import { hashPassword, verifyPassword } from '../../utils/password.js';
+import { logger } from '../../utils/logger.js';
 
 const clean = (email) => String(email).trim().toLowerCase();
 const pub = (u) => (u ? { id: u.id, email: u.email, createdAt: u.createdAt } : null);
@@ -53,7 +54,7 @@ export async function sendPasswordReset(email, redirectTo) {
   const token = randomBytes(24).toString('hex');
   resets.set(token, { userId: user.id, expires: Date.now() + 60 * 60 * 1000 });
   lastLink = `${redirectTo}#access_token=${token}&type=recovery`;
-  if (process.env.NODE_ENV !== 'test') console.log(`Password reset link (memory driver, no e-mail sent): ${lastLink}`);
+  logger.info({ link: lastLink }, 'password reset link (memory driver, no e-mail sent)');
 }
 
 /** For the tests: the last link that would have been e-mailed. */

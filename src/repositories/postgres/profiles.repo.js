@@ -1,42 +1,49 @@
-/** Profiles — PostgreSQL driver. Table: profiles. */
-import { query } from '../../data/db.js';
+/** Profiles — PostgreSQL driver (Drizzle ORM). Table: profiles. */
+import { eq, sql } from 'drizzle-orm';
+import { orm } from '../../data/db.js';
+import { profiles } from '../../data/schema.js';
 
-const COLS = `id, display_name as "displayName",
-  onboarding_started_at as "onboardingStartedAt",
-  onboarding_completed_at as "onboardingCompletedAt", created_at as "createdAt"`;
+const COLS = {
+  id: profiles.id,
+  displayName: profiles.displayName,
+  onboardingStartedAt: profiles.onboardingStartedAt,
+  onboardingCompletedAt: profiles.onboardingCompletedAt,
+  createdAt: profiles.createdAt,
+};
 
 export async function findById(userId) {
-  const [row] = await query(`select ${COLS} from profiles where id = $1`, [userId]);
+  const [row] = await orm().select(COLS).from(profiles).where(eq(profiles.id, userId));
   return row ?? null;
 }
 
 export async function create(userId, { displayName = null } = {}) {
-  const [row] = await query(
-    `insert into profiles (id, display_name, onboarding_started_at)
-     values ($1, $2, now()) returning ${COLS}`,
-    [userId, displayName],
-  );
+  const [row] = await orm()
+    .insert(profiles)
+    .values({ id: userId, displayName, onboardingStartedAt: sql`now()` })
+    .returning(COLS);
   return row;
 }
 
 export async function setDisplayName(userId, displayName) {
-  const [row] = await query(
-    `update profiles set display_name = $2 where id = $1 returning ${COLS}`,
-    [userId, displayName],
-  );
+  const [row] = await orm()
+    .update(profiles)
+    .set({ displayName })
+    .where(eq(profiles.id, userId))
+    .returning(COLS);
   return row ?? null;
 }
 
 export async function markOnboardingComplete(userId) {
-  const [row] = await query(
-    `update profiles set onboarding_completed_at = now() where id = $1 returning ${COLS}`,
-    [userId],
-  );
+  const [row] = await orm()
+    .update(profiles)
+    .set({ onboardingCompletedAt: sql`now()` })
+    .where(eq(profiles.id, userId))
+    .returning(COLS);
   return row ?? null;
 }
 
 export async function remove(userId) {
-  await query('delete from profiles where id = $1', [userId]);
+  await orm().delete(profiles).where(eq(profiles.id, userId));
 }
 
 export default { findById, create, setDisplayName, markOnboardingComplete, remove };

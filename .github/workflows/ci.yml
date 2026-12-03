@@ -65,6 +65,13 @@ jobs:
         env:
           NODE_ENV: test
 
+      - name: Coverage gates (unit tests of the services >= 70%, all of src/ >= 80%)
+        # Node 22 only: the coverage thresholds need Node 22.8 or newer.
+        if: matrix.node == '22.x'
+        run: |
+          npm run test:coverage:unit
+          npm run test:coverage
+
   smoke:
     name: The server starts and answers
     runs-on: ubuntu-latest
@@ -185,8 +192,8 @@ jobs:
           psql -h localhost -U postgres -d rd_test -f supabase/seed/checks.sql | tee checks.log
           ! grep -q FAIL checks.log
 
-      - name: The API on the Supabase driver
-        run: node --test tests/postgres/postgres.test.js
+      - name: The API and every repository (Drizzle ORM) on the Supabase driver
+        run: node --test tests/postgres/postgres.test.js tests/postgres/repositories.test.js
 
   docs:
     name: The OpenAPI description is valid

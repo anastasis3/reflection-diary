@@ -1,101 +1,113 @@
 /**
- * Questions shown — PostgreSQL driver. Table: prompts_shown.
+ * Questions shown — PostgreSQL driver (Drizzle ORM). Table: prompts_shown.
  *
  * The database itself guarantees the daily shape: unique (user, day, slot)
  * and unique (user, day, zone). If two requests race to create the same
  * day, the second insert hits those constraints, ON CONFLICT DO NOTHING
  * drops its rows, and both requests read back the same three questions.
  */
-import { query } from '../../data/db.js';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { orm } from '../../data/db.js';
+import { promptsShown } from '../../data/schema.js';
 
 export const SELECTION_REASONS = ['top_three', 'exploration', 'baseline_random'];
 
-const COLS = `id, user_id as "userId", prompt_id as "promptId", prompt_text as "promptText",
-  text_source as "textSource", zone_id as "zoneId", selection_reason as "selectionReason", shown_on as "shownOn", slot, shown_at as "shownAt",
-  was_chosen as "wasChosen", chosen_at as "chosenAt", was_answered as "wasAnswered",
-  entry_id as "entryId", relevance_rating as "relevanceRating", rated_at as "ratedAt",
-  explanation_opened as "explanationOpened"`;
+const COLS = {
+  id: promptsShown.id,
+  userId: promptsShown.userId,
+  promptId: promptsShown.promptId,
+  promptText: promptsShown.promptText,
+  textSource: promptsShown.textSource,
+  zoneId: promptsShown.zoneId,
+  selectionReason: promptsShown.selectionReason,
+  shownOn: promptsShown.shownOn,
+  slot: promptsShown.slot,
+  shownAt: promptsShown.shownAt,
+  wasChosen: promptsShown.wasChosen,
+  chosenAt: promptsShown.chosenAt,
+  wasAnswered: promptsShown.wasAnswered,
+  entryId: promptsShown.entryId,
+  relevanceRating: promptsShown.relevanceRating,
+  ratedAt: promptsShown.ratedAt,
+  explanationOpened: promptsShown.explanationOpened,
+};
+
+/** Updates one row and returns it, or null if there is no such row. */
+async function updateOne(id, changes, extraCondition) {
+  const [row] = await orm()
+    .update(promptsShown)
+    .set(changes)
+    .where(and(eq(promptsShown.id, id), extraCondition))
+    .returning(COLS);
+  return row ?? null;
+}
 
 export async function listForDay(userId, day) {
-  return query(
-    `select ${COLS} from prompts_shown where user_id = $1 and shown_on = $2 order by slot`,
-    [userId, day],
-  );
+  return orm()
+    .select(COLS)
+    .from(promptsShown)
+    .where(and(eq(promptsShown.userId, userId), eq(promptsShown.shownOn, day)))
+    .orderBy(asc(promptsShown.slot));
 }
 
 export async function createDay(userId, day, questions) {
-  await query(
-    `insert into prompts_shown (user_id, prompt_id, zone_id, selection_reason, shown_on, slot,
-                                prompt_text, text_source)
-     select $1, p, z, r, $2, s, pt, ts
-     from unnest($3::int[], $4::text[], $5::text[], $6::smallint[], $7::text[], $8::text[])
-          as t(p, z, r, s, pt, ts)
-     on conflict do nothing`,
-    [
-      userId,
-      day,
-      questions.map((q) => q.promptId),
-      questions.map((q) => q.zoneId),
-      questions.map((q) => q.selectionReason),
-      questions.map((q) => q.slot),
-      questions.map((q) => q.promptText ?? null),
-      questions.map((q) => q.textSource ?? 'bank'),
-    ],
-  );
+  await orm()
+    .insert(promptsShown)
+    .values(
+      questions.map((q) => ({
+        userId,
+        shownOn: day,
+        promptId: q.promptId,
+        zoneId: q.zoneId,
+        selectionReason: q.selectionReason,
+        slot: q.slot,
+        promptText: q.promptText ?? null,
+        textSource: q.textSource ?? 'bank',
+      })),
+    )
+    .onConflictDoNothing();
   return listForDay(userId, day);
 }
 
 export async function findById(id) {
-  const [row] = await query(`select ${COLS} from prompts_shown where id = $1`, [id]);
+  const [row] = await orm().select(COLS).from(promptsShown).where(eq(promptsShown.id, id));
   return row ?? null;
 }
 
 export async function listForUser(userId) {
-  return query(
-    `select ${COLS} from prompts_shown where user_id = $1 order by shown_on desc, slot`,
-    [userId],
-  );
+  return orm()
+    .select(COLS)
+    .from(promptsShown)
+    .where(eq(promptsShown.userId, userId))
+    .orderBy(desc(promptsShown.shownOn), asc(promptsShown.slot));
 }
 
+/** Marks the question picked. `first` is false when it had been picked before. */
 export async function choose(id) {
-  const [row] = await query(
-    `update prompts_shown set was_chosen = true, chosen_at = now()
-     where id = $1 and not was_chosen returning ${COLS}`,
-    [id],
-  );
+  const row = await updateOne(id, { wasChosen: true, chosenAt: sql`now()` }, eq(promptsShown.wasChosen, false));
   if (row) return { row, first: true };
   return { row: await findById(id), first: false };
 }
 
 export async function linkEntry(id, entryId) {
-  const [row] = await query(
-    `update prompts_shown
-     set was_chosen = true, chosen_at = coalesce(chosen_at, now()),
-         was_answered = true, entry_id = $2
-     where id = $1 returning ${COLS}`,
-    [id, entryId],
-  );
-  return row ?? null;
+  return updateOne(id, {
+    wasChosen: true,
+    chosenAt: sql`coalesce(${promptsShown.chosenAt}, now())`,
+    wasAnswered: true,
+    entryId,
+  });
 }
 
 export async function rate(id, relevant) {
-  const [row] = await query(
-    `update prompts_shown set relevance_rating = $2, rated_at = now() where id = $1 returning ${COLS}`,
-    [id, relevant],
-  );
-  return row ?? null;
+  return updateOne(id, { relevanceRating: relevant, ratedAt: sql`now()` });
 }
 
 export async function markExplanationOpened(id) {
-  const [row] = await query(
-    `update prompts_shown set explanation_opened = true where id = $1 returning ${COLS}`,
-    [id],
-  );
-  return row ?? null;
+  return updateOne(id, { explanationOpened: true });
 }
 
 export async function removeAllForUser(userId) {
-  await query('delete from prompts_shown where user_id = $1', [userId]);
+  await orm().delete(promptsShown).where(eq(promptsShown.userId, userId));
 }
 
 export default {

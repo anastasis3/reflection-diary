@@ -34,6 +34,7 @@ import { weightsRepo, promptsShownRepo, entriesRepo, consentsRepo } from '../rep
 import { generateQuestions } from './question.generator.js';
 import { getZone, ZONE_IDS } from '../data/zones.js';
 import { toDay, daysAgo } from '../utils/dates.js';
+import { logger } from '../utils/logger.js';
 
 /** Picks from `list` with probability proportional to weight. */
 function weightedPick(list, random) {
@@ -161,7 +162,7 @@ async function personalise(userId, three) {
       if (written[q.zoneId]) Object.assign(q, { promptText: written[q.zoneId], textSource: 'generated' });
     }
   } catch (error) {
-    console.error(`Personal questions not written, bank questions used: ${error.message}`);
+    logger.warn({ err: error, userId }, 'personal questions not written, bank questions used');
   }
 }
 

@@ -7,6 +7,7 @@
 import config, { checkConfig } from './config/index.js';
 import { initStorage } from './repositories/index.js';
 import { createApp } from './app.js';
+import { logger } from './utils/logger.js';
 
 checkConfig();
 const storage = await initStorage();
@@ -14,20 +15,24 @@ const storage = await initStorage();
 const app = createApp();
 
 const server = app.listen(config.port, () => {
-  console.log(`Reflection diary listening on http://localhost:${config.port}`);
-  console.log(`  interface      http://localhost:${config.port}/`);
-  console.log(`  API            http://localhost:${config.port}/api/health`);
-  console.log(`  documentation  http://localhost:${config.port}/docs/`);
-  console.log(
+  logger.info(
+    {
+      port: config.port,
+      env: config.env,
+      storage: storage.driver,
+      ...(storage.driver === 'supabase' ? { questions: storage.prompts } : { dataFile: storage.file }),
+      classifier: config.classifier,
+      questionsSource: config.questions,
+    },
     storage.driver === 'supabase'
-      ? `  storage        Supabase (PostgreSQL + Auth), ${storage.prompts} questions loaded`
-      : `  storage        memory driver, data file ${storage.file}`,
+      ? `listening on port ${config.port}; storage Supabase (PostgreSQL + Auth), ${storage.prompts} questions loaded`
+      : `listening on http://localhost:${config.port}; storage memory driver, data file ${storage.file}`,
   );
 });
 
 /** Stop cleanly so that an in-flight request finishes first. */
 function shutdown(signal) {
-  console.log(`\n${signal} received — shutting down.`);
+  logger.info({ signal }, 'shutting down');
   server.close(async () => {
     if (config.storage.driver === 'supabase') {
       const { close } = await import('./data/db.js');

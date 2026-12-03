@@ -51,7 +51,7 @@ export const config = {
   auth: {
     // The fallback exists so that `npm test` and a fresh clone run without a
     // .env file. A real deployment must set JWT_SECRET (see checkConfig).
-    jwtSecret: process.env.JWT_SECRET ?? 'development-only-secret-do-not-ship',
+    jwtSecret: process.env.JWT_SECRET || 'development-only-secret-do-not-ship',
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   },
 

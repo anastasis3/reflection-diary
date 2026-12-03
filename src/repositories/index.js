@@ -26,6 +26,7 @@ export const onboardingRepo = await load('onboarding');
 export const weightsRepo = await load('weights');
 export const entriesRepo = await load('entries');
 export const promptsShownRepo = await load('promptsShown');
+export const researchRepo = await load('research');
 
 /**
  * Start-up work for the chosen driver. For Supabase: check the connection
@@ -33,10 +34,12 @@ export const promptsShownRepo = await load('promptsShown');
  */
 export async function initStorage() {
   if (config.storage.driver !== 'supabase') return { driver: 'memory', file: config.storage.dataFile };
-  const { query } = await import('../data/db.js');
-  const rows = await query(
-    'select id, zone_id as "zoneId", text, is_active as "isActive" from prompts order by id',
-  );
+  const { orm } = await import('../data/db.js');
+  const { prompts } = await import('../data/schema.js');
+  const rows = await orm()
+    .select({ id: prompts.id, zoneId: prompts.zoneId, text: prompts.text, isActive: prompts.isActive })
+    .from(prompts)
+    .orderBy(prompts.id);
   if (rows.length === 0) {
     throw new Error('The prompts table is empty. Run the migrations in supabase/migrations first.');
   }
@@ -46,5 +49,5 @@ export async function initStorage() {
 
 export default {
   accountsRepo, profilesRepo, consentsRepo, onboardingRepo, weightsRepo, entriesRepo,
-  promptsShownRepo, initStorage,
+  promptsShownRepo, researchRepo, initStorage,
 };

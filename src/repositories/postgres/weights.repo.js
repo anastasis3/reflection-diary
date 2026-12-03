@@ -1,43 +1,61 @@
 /**
- * Topic weights — PostgreSQL driver.
+ * Topic weights — PostgreSQL driver (Drizzle ORM).
  *
  * Only user_topic_weights is written here. weight_changes and weight_history
  * are filled by the trigger record_weight_change(), so the audit trail
  * cannot be skipped by any code path, including a manual SQL edit.
  */
-import { query } from '../../data/db.js';
+import { and, asc, desc, eq, gte } from 'drizzle-orm';
+import { orm } from '../../data/db.js';
+import { userTopicWeights, weightChanges, weightHistory } from '../../data/schema.js';
 import { ZONE_IDS } from '../../data/zones.js';
 
 const round3 = (w) => Math.round(Math.min(1, Math.max(0, w)) * 1000) / 1000;
-const COLS = `user_id as "userId", zone_id as "zoneId", weight, is_muted as "isMuted",
-  source, updated_at as "updatedAt"`;
+
+const COLS = {
+  userId: userTopicWeights.userId,
+  zoneId: userTopicWeights.zoneId,
+  weight: userTopicWeights.weight,
+  isMuted: userTopicWeights.isMuted,
+  source: userTopicWeights.source,
+  updatedAt: userTopicWeights.updatedAt,
+};
+
+const HISTORY_COLS = {
+  userId: weightHistory.userId,
+  zoneId: weightHistory.zoneId,
+  asOf: weightHistory.asOf,
+  weight: weightHistory.weight,
+};
 
 export async function listForUser(userId) {
-  return query(`select ${COLS} from user_topic_weights where user_id = $1`, [userId]);
+  return orm().select(COLS).from(userTopicWeights).where(eq(userTopicWeights.userId, userId));
 }
 
 export async function find(userId, zoneId) {
-  const [row] = await query(
-    `select ${COLS} from user_topic_weights where user_id = $1 and zone_id = $2`,
-    [userId, zoneId],
-  );
+  const [row] = await orm()
+    .select(COLS)
+    .from(userTopicWeights)
+    .where(and(eq(userTopicWeights.userId, userId), eq(userTopicWeights.zoneId, zoneId)));
   return row ?? null;
 }
 
-/** @param {{weight?: number, isMuted?: boolean, source: string}} patch */
+/**
+ * Creates or updates one weight. A field left out of `patch` keeps its
+ * current value (or the default, for a new row).
+ *
+ * @param {{weight?: number, isMuted?: boolean, source: string}} patch
+ */
 export async function set(userId, zoneId, patch) {
-  const weight = patch.weight === undefined ? null : round3(patch.weight);
-  const muted = patch.isMuted === undefined ? null : Boolean(patch.isMuted);
-  const [row] = await query(
-    `insert into user_topic_weights (user_id, zone_id, weight, is_muted, source)
-     values ($1, $2, coalesce($3::numeric, 0), coalesce($4::boolean, false), $5)
-     on conflict (user_id, zone_id) do update set
-       weight   = coalesce($3::numeric, user_topic_weights.weight),
-       is_muted = coalesce($4::boolean, user_topic_weights.is_muted),
-       source   = excluded.source
-     returning ${COLS}`,
-    [userId, zoneId, weight, muted, patch.source],
-  );
+  const changes = { source: patch.source };
+  if (patch.weight !== undefined) changes.weight = round3(patch.weight);
+  if (patch.isMuted !== undefined) changes.isMuted = Boolean(patch.isMuted);
+
+  const [row] = await orm()
+    .insert(userTopicWeights)
+    .values({ userId, zoneId, weight: 0, isMuted: false, ...changes })
+    .onConflictDoUpdate({ target: [userTopicWeights.userId, userTopicWeights.zoneId], set: changes })
+    .returning(COLS);
   return row;
 }
 
@@ -54,37 +72,50 @@ export async function seedFromQuiz(userId, answers) {
 }
 
 export async function historyForZone(userId, zoneId, fromDay) {
-  return query(
-    `select user_id as "userId", zone_id as "zoneId", as_of as "asOf", weight
-     from weight_history
-     where user_id = $1 and zone_id = $2 and ($3::date is null or as_of >= $3::date)
-     order by as_of`,
-    [userId, zoneId, fromDay ?? null],
-  );
+  return orm()
+    .select(HISTORY_COLS)
+    .from(weightHistory)
+    .where(
+      and(
+        eq(weightHistory.userId, userId),
+        eq(weightHistory.zoneId, zoneId),
+        fromDay ? gte(weightHistory.asOf, fromDay) : undefined,
+      ),
+    )
+    .orderBy(asc(weightHistory.asOf));
 }
 
 export async function historyForUser(userId) {
-  return query(
-    `select user_id as "userId", zone_id as "zoneId", as_of as "asOf", weight
-     from weight_history where user_id = $1 order by as_of, zone_id`,
-    [userId],
-  );
+  return orm()
+    .select(HISTORY_COLS)
+    .from(weightHistory)
+    .where(eq(weightHistory.userId, userId))
+    .orderBy(asc(weightHistory.asOf), asc(weightHistory.zoneId));
 }
 
 export async function changesForUser(userId) {
-  return query(
-    `select id::int, user_id as "userId", zone_id as "zoneId", old_weight as "oldWeight",
-            new_weight as "newWeight", old_muted as "oldMuted", new_muted as "newMuted",
-            source, changed_at as "changedAt"
-     from weight_changes where user_id = $1 order by changed_at desc, id desc`,
-    [userId],
-  );
+  return orm()
+    .select({
+      id: weightChanges.id,
+      userId: weightChanges.userId,
+      zoneId: weightChanges.zoneId,
+      oldWeight: weightChanges.oldWeight,
+      newWeight: weightChanges.newWeight,
+      oldMuted: weightChanges.oldMuted,
+      newMuted: weightChanges.newMuted,
+      source: weightChanges.source,
+      changedAt: weightChanges.changedAt,
+    })
+    .from(weightChanges)
+    .where(eq(weightChanges.userId, userId))
+    .orderBy(desc(weightChanges.changedAt), desc(weightChanges.id));
 }
 
 export async function removeAllForUser(userId) {
-  await query('delete from user_topic_weights where user_id = $1', [userId]);
-  await query('delete from weight_history where user_id = $1', [userId]);
-  await query('delete from weight_changes where user_id = $1', [userId]);
+  const db = orm();
+  await db.delete(userTopicWeights).where(eq(userTopicWeights.userId, userId));
+  await db.delete(weightHistory).where(eq(weightHistory.userId, userId));
+  await db.delete(weightChanges).where(eq(weightChanges.userId, userId));
 }
 
 export default {

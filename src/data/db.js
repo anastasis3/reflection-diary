@@ -1,5 +1,10 @@
 /**
- * The PostgreSQL connection (Supabase driver only).
+ * The PostgreSQL connection and the ORM (Supabase driver only).
+ *
+ * `orm()` is the Drizzle ORM instance every repository uses; the tables are
+ * described in ./schema.js. `query()` runs plain SQL and is kept for the
+ * migration script and the tests, which set up data the ORM does not model
+ * (the Supabase Auth stand-in).
  *
  * One pool for the whole process. The server connects with the connection
  * string from Supabase (role `postgres`), which bypasses row level security:
@@ -9,7 +14,9 @@
  * that reaches the database through Supabase's own REST API.
  */
 import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import config from '../config/index.js';
+import * as schema from './schema.js';
 
 // numeric(4,3) comes back from pg as a string by default ("0.430"), because a
 // JavaScript number cannot hold every numeric exactly. Three decimals fit
@@ -25,6 +32,7 @@ pg.types.setTypeParser(pg.types.builtins.TIMESTAMPTZ, (v) =>
 );
 
 let pool = null;
+let db = null;
 
 export function getPool() {
   if (!pool) {
@@ -39,31 +47,22 @@ export function getPool() {
   return pool;
 }
 
-/** Runs one query and returns the rows. */
+/** The Drizzle ORM instance over the shared pool. */
+export function orm() {
+  if (!db) db = drizzle(getPool(), { schema });
+  return db;
+}
+
+/** Runs one plain SQL query and returns the rows. */
 export async function query(text, params = []) {
   const result = await getPool().query(text, params);
   return result.rows;
 }
 
-/** Runs `fn(client)` inside BEGIN … COMMIT, rolling back on any error. */
-export async function transaction(fn) {
-  const client = await getPool().connect();
-  try {
-    await client.query('begin');
-    const result = await fn(client);
-    await client.query('commit');
-    return result;
-  } catch (error) {
-    await client.query('rollback');
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
 export async function close() {
   if (pool) await pool.end();
   pool = null;
+  db = null;
 }
 
-export default { getPool, query, transaction, close };
+export default { getPool, orm, query, close };

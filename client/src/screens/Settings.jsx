@@ -1,7 +1,7 @@
 /**
  * S-07 · Settings & privacy.
  *
- *   display       theme (system / light / dark) and text size — kept in this
+ *   display       theme (dark by default / light / system) and text size — kept in this
  *                 browser only, applied at once (lib/display.ts)
  *   name          "What should the diary call you?" — PATCH /account/name
  *   AI consent    withdraw (entries stay, the profile stops moving) or give
@@ -20,9 +20,9 @@ import { Dialog, DialogText } from '../components/ui.jsx';
 import { readDisplay, saveDisplay } from '../lib/display.ts';
 
 const THEME_OPTIONS = [
-  ['system', 'System'],
-  ['light', 'Light'],
   ['dark', 'Dark'],
+  ['light', 'Light'],
+  ['system', 'System'],
 ];
 const SIZE_OPTIONS = [
   ['small', 'Small'],
@@ -59,7 +59,9 @@ export function DisplaySettings() {
   return (
     <div className="card">
       <b>Display</b>
-      <p className="card-text below">Saved on this device only. “System” follows your device’s light or dark mode.</p>
+      <p className="card-text below">
+        Saved on this device only. Dark is the default; “System” follows your device’s light or dark mode.
+      </p>
       <Segmented
         legend="Theme"
         name="theme"

@@ -64,9 +64,15 @@ export function readDevice(): DeviceInfo {
   const width = window.innerWidth;
   const height = window.innerHeight;
   const vv = window.visualViewport;
-  const covered = vv ? Math.max(0, Math.round(height - vv.height - vv.offsetTop)) : 0;
   const touch = !!window.matchMedia?.('(pointer: coarse)').matches;
-  const shrunk = touch && isTextField(document.activeElement) ? fullHeight(width, height) - height : 0;
+  // Only an on-screen keyboard counts: a touch device with a text field in
+  // focus. Zooming in (a pinch on a phone or a laptop touchpad) also makes the
+  // visible part smaller than the window, but that is not a keyboard, so a
+  // zoomed view (scale above 1) is never read as one.
+  const typing = touch && isTextField(document.activeElement);
+  const zoomed = !!vv && vv.scale > 1.01;
+  const covered = vv && typing && !zoomed ? Math.max(0, Math.round(height - vv.height - vv.offsetTop)) : 0;
+  const shrunk = typing ? fullHeight(width, height) - height : 0;
   if (!shrunk) fullHeight(width, height);
   const keyboard = covered >= KEYBOARD_MIN ? covered : 0;
   const dpr = window.devicePixelRatio || 1;

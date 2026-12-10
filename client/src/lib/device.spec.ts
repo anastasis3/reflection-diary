@@ -22,4 +22,14 @@ describe('the on-screen keyboard', () => {
     expect(readDevice().keyboardOpen).toBe(false);
     expect(readDevice().keyboard).toBe(0);
   });
+
+  it('is not what zooming in is: a smaller visible area at scale > 1 keeps the menu', () => {
+    const vv = { height: 400, offsetTop: 0, scale: 2, addEventListener() {}, removeEventListener() {} };
+    Object.defineProperty(window, 'visualViewport', { value: vv, configurable: true });
+    try {
+      expect(readDevice().keyboardOpen).toBe(false);
+    } finally {
+      Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true });
+    }
+  });
 });

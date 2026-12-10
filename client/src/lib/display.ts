@@ -25,9 +25,10 @@ export interface Display {
 }
 
 export const DISPLAY_KEY = 'reflection-diary.display';
-export const THEMES: ThemeChoice[] = ['system', 'light', 'dark'];
+export const THEMES: ThemeChoice[] = ['dark', 'light', 'system'];
 export const TEXT_SIZES: TextSize[] = ['small', 'normal', 'large', 'larger'];
-export const DEFAULT_DISPLAY: Display = { theme: 'system', textSize: 'normal' };
+/** Dark is the diary's own look; light (or following the device) is a choice in Settings. */
+export const DEFAULT_DISPLAY: Display = { theme: 'dark', textSize: 'normal' };
 
 /** The colour of the browser's own bar (Android, installed web apps) in each theme. */
 const BAR_COLOUR: Record<Theme, string> = { dark: '#07030E', light: '#F7F3FC' };

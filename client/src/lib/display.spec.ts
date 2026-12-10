@@ -21,8 +21,9 @@ afterEach(() => {
 });
 
 describe('readDisplay', () => {
-  it('starts from "system" and normal text', () => {
-    expect(readDisplay()).toEqual({ theme: 'system', textSize: 'normal' });
+  it('starts dark, with normal text, whatever the device prefers', () => {
+    prefersLight(true);
+    expect(readDisplay()).toEqual({ theme: 'dark', textSize: 'normal' });
   });
 
   it('keeps a saved choice and drops values it does not know', () => {
@@ -32,7 +33,7 @@ describe('readDisplay', () => {
 
   it('survives a broken entry', () => {
     localStorage.setItem(DISPLAY_KEY, '{not json');
-    expect(readDisplay()).toEqual({ theme: 'system', textSize: 'normal' });
+    expect(readDisplay()).toEqual({ theme: 'dark', textSize: 'normal' });
   });
 });
 

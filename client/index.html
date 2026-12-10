@@ -14,12 +14,11 @@
         var root = document.documentElement;
         try {
           var d = JSON.parse(localStorage.getItem('reflection-diary.display') || '{}');
-          var t =
-            d.theme === 'light' || d.theme === 'dark'
-              ? d.theme
-              : window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'dark';
+          // dark unless light was chosen in Settings (or "System" on a light device)
+          var light =
+            d.theme === 'light' ||
+            (d.theme === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+          var t = light ? 'light' : 'dark';
           root.dataset.theme = t;
           if (d.textSize) root.dataset.textSize = d.textSize;
         } catch (e) {

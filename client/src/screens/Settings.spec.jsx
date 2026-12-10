@@ -12,13 +12,13 @@ afterEach(() => {
 });
 
 describe('Display settings', () => {
-  it('offers three themes and four text sizes, "System" and "Normal" first chosen', () => {
+  it('offers three themes and four text sizes, "Dark" and "Normal" first chosen', () => {
     render(<DisplaySettings />);
     const theme = screen.getByRole('group', { name: 'Theme' });
     const size = screen.getByRole('group', { name: 'Text size' });
     expect(theme).toBeInTheDocument();
     expect(size).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Dark' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Normal' })).toBeChecked();
     expect(screen.getAllByRole('radio')).toHaveLength(7);
   });

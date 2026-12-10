@@ -45,7 +45,7 @@ function AfterSave({ saved, change }: { saved: SavedEntry; change: WeightChange 
   if (saved.analysis === 'skipped_no_consent') {
     return (
       <p className="chip chip-line">
-        <Info c="#8B89A3" s={14} /> AI processing is off · profile unchanged
+        <Info c="var(--muted)" s={14} /> AI processing is off · profile unchanged
       </p>
     );
   }

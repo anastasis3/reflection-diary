@@ -65,7 +65,8 @@ export function DiaryProvider({ children }: { children: ReactNode }) {
   const notify = useCallback((message: string, kind: Notice['kind'] = 'e') => {
     nextNotice.current += 1;
     const id = nextNotice.current;
-    setNotices((list) => [...list, { id, message, kind }]);
+    // the same message twice at once (two requests failing for one reason) shows once
+    setNotices((list) => (list.some((n) => n.message === message) ? list : [...list, { id, message, kind }]));
     setTimeout(() => setNotices((list) => list.filter((n) => n.id !== id)), 7000);
   }, []);
 

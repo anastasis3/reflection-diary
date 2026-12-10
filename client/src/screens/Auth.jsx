@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import { api } from '../lib/api.ts';
 import { useDiary } from '../state/DiaryContext.tsx';
-import { go } from '../state/nav.ts';
+import { afterLogin, go } from '../state/nav.ts';
 import { Lock, Key, Trash } from '../components/Icon.jsx';
 import { Dialog, DialogText, FieldError, PasswordInput } from '../components/ui.jsx';
 
@@ -278,7 +278,7 @@ export function Login() {
     try {
       const session = await api.login({ email: email.trim(), password });
       signIn(session);
-      go(session.user.onboardingCompleted ? 'today' : 'quiz');
+      go(afterLogin(session.user.onboardingCompleted));
     } catch (e) {
       setBusy(false);
       setError(e.status === 401 ? 'E-mail or password is incorrect.' : e.message);

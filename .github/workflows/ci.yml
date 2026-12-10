@@ -146,6 +146,36 @@ jobs:
           JWT_SECRET: a-secret-used-only-by-this-ci-run
           PORT: 3000
 
+  container:
+    name: Container image, crash and restart
+    runs-on: ubuntu-latest
+    needs: test
+
+    # Builds the production image from the Dockerfile and runs
+    # scripts/container-check.sh against it: health check, non-root user,
+    # JSON logs, metrics, then a crash (SIGKILL inside the container, which
+    # Docker must recover from by itself without losing a saved entry), a
+    # graceful stop (exit code 0) and a redeploy on the same volume.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+
+      - name: The infrastructure files parse
+        run: |
+          npx --yes js-yaml@4.1.0 render.yaml > /dev/null
+          npx --yes js-yaml@4.1.0 ops/prometheus.yml > /dev/null
+          npx --yes js-yaml@4.1.0 ops/alerts.yml > /dev/null
+          docker compose config --quiet
+
+      - name: Build the image
+        run: docker build -t reflection-diary:ci .
+
+      - name: Run it, crash it, stop it, redeploy it
+        run: sh scripts/container-check.sh reflection-diary:ci
+
   postgres:
     name: Supabase driver on PostgreSQL 16
     runs-on: ubuntu-latest

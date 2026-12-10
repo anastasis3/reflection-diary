@@ -1,6 +1,8 @@
 /**
  * S-07 · Settings & privacy.
  *
+ *   display       theme (system / light / dark) and text size — kept in this
+ *                 browser only, applied at once (lib/display.ts)
  *   name          "What should the diary call you?" — PATCH /account/name
  *   AI consent    withdraw (entries stay, the profile stops moving) or give
  *                 it again — DELETE / POST /account/consents/ai-processing
@@ -15,6 +17,66 @@ import { useDiary } from '../state/DiaryContext.tsx';
 import { useLoad, LoadState } from '../state/useLoad.tsx';
 import { go } from '../state/nav.ts';
 import { Dialog, DialogText } from '../components/ui.jsx';
+import { readDisplay, saveDisplay } from '../lib/display.ts';
+
+const THEME_OPTIONS = [
+  ['system', 'System'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+];
+const SIZE_OPTIONS = [
+  ['small', 'Small'],
+  ['normal', 'Normal'],
+  ['large', 'Large'],
+  ['larger', 'Larger'],
+];
+
+/** A row of choices that look like one segmented control; real radio buttons underneath. */
+function Segmented({ legend, name, options, value, onChange }) {
+  return (
+    <fieldset className="seg">
+      <legend>{legend}</legend>
+      <div className="seg-options">
+        {options.map(([key, label]) => (
+          <label key={key} className={value === key ? 'on' : ''}>
+            <input type="radio" name={name} value={key} checked={value === key} onChange={() => onChange(key)} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Theme and text size: they belong to this device, so they are not sent to the server. */
+export function DisplaySettings() {
+  const [display, setDisplay] = useState(readDisplay);
+  const change = (patch) => {
+    const next = { ...display, ...patch };
+    setDisplay(next);
+    saveDisplay(next);
+  };
+  return (
+    <div className="card">
+      <b>Display</b>
+      <p className="card-text below">Saved on this device only. “System” follows your device’s light or dark mode.</p>
+      <Segmented
+        legend="Theme"
+        name="theme"
+        options={THEME_OPTIONS}
+        value={display.theme}
+        onChange={(theme) => change({ theme })}
+      />
+      <Segmented
+        legend="Text size"
+        name="text-size"
+        options={SIZE_OPTIONS}
+        value={display.textSize}
+        onChange={(textSize) => change({ textSize })}
+      />
+    </div>
+  );
+}
 
 export default function Settings() {
   const { user, setUser, signOut, entries, notify } = useDiary();
@@ -87,7 +149,9 @@ export default function Settings() {
   return (
     <>
       <h1>Settings &amp; privacy</h1>
-      <p className="sub">What is stored, who can see it, and how to remove it</p>
+      <p className="sub">How the diary looks, what is stored, who can see it, and how to remove it</p>
+
+      <DisplaySettings />
 
       <div className="card">
         <b>What is stored</b>

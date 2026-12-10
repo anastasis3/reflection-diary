@@ -8,14 +8,20 @@
  *   signed in                today, profile, history, settings
  * Any other address is replaced by the right one.
  *
+ * The navigation is one list of four buttons. On a laptop or a tablet it sits
+ * in the top bar; on a phone (640 px and narrower) the stylesheet moves it to
+ * a tab bar at the bottom of the screen, within reach of the thumb, the way
+ * phone apps place it (iOS tab bar, Android bottom navigation).
+ *
  * Each screen loads its own data (see state/useLoad.tsx); the data several
  * screens share lives in state/DiaryContext.tsx.
  */
 import { useEffect, useState } from 'react';
-import { api, token } from './lib/api.ts';
+import { api, onSessionExpired, token } from './lib/api.ts';
 import { useDiary } from './state/DiaryContext.tsx';
-import { go } from './state/nav.ts';
+import { go, RETURN_KEY } from './state/nav.ts';
 import Haze from './components/Haze.jsx';
+import { NavIcon } from './components/Icon.jsx';
 import { Notices } from './components/ui.jsx';
 import { Register, Login, Gone } from './screens/Auth.jsx';
 import Quiz from './screens/quiz/Quiz.jsx';
@@ -52,9 +58,31 @@ function allowed(requested, user) {
 }
 
 export default function App() {
-  const { user, setUser, notices } = useDiary();
+  const { user, setUser, signOut, notify, notices } = useDiary();
   const [booted, setBooted] = useState(false);
   const [requested, setRequested] = useState(fromHash);
+
+  // The session ended while the diary was open (an expired token, a deleted
+  // account): sign out, say why, and open the login page. The screen the
+  // person was on is kept, so logging in again brings them back to it, and a
+  // draft of the entry is still on this device.
+  useEffect(() => {
+    onSessionExpired(() => {
+      const here = fromHash();
+      try {
+        if (APP_SCREENS.includes(here)) sessionStorage.setItem(RETURN_KEY, here);
+      } catch {
+        /* private mode: they land on Today instead */
+      }
+      // the screen is set here too: waiting for the hashchange would let the
+      // signed-out render send the address to #/register first
+      setRequested('login');
+      go('login');
+      signOut();
+      notify('Your session has ended. Please log in again.', 'i');
+    });
+    return () => onSessionExpired(null);
+  }, [signOut, notify]);
 
   // restore the session from the stored token
   useEffect(() => {
@@ -63,7 +91,7 @@ export default function App() {
         try {
           setUser((await api.me()).user);
         } catch {
-          token.clear();
+          token.clear(); // an expired session also lands on the login page (above)
         }
       }
       setBooted(true);
@@ -99,7 +127,8 @@ export default function App() {
             <nav id="nav" aria-label="Main" hidden={!APP_SCREENS.includes(screen)}>
               {NAV.map(([name, label]) => (
                 <button key={name} aria-current={screen === name ? 'page' : 'false'} onClick={() => go(name)}>
-                  {label}
+                  <NavIcon name={name} />
+                  <span>{label}</span>
                 </button>
               ))}
             </nav>

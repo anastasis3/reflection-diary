@@ -2,8 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <!-- Display settings before the first paint, so a light page never flashes
+         dark (the same rules as src/lib/display.ts, which takes over later). -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          var d = JSON.parse(localStorage.getItem('reflection-diary.display') || '{}');
+          var t =
+            d.theme === 'light' || d.theme === 'dark'
+              ? d.theme
+              : window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark';
+          root.dataset.theme = t;
+          if (d.textSize) root.dataset.textSize = d.textSize;
+        } catch (e) {
+          root.dataset.theme = 'dark';
+        }
+      })();
+    </script>
     <meta name="theme-color" content="#07030E" />
     <meta
       name="description"

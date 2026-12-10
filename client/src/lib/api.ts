@@ -76,6 +76,19 @@ export const token = {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
+/**
+ * A signed-in request answered 401 means the session is over: the token has
+ * expired, or the account no longer exists. The app registers one handler
+ * here (App.jsx) that signs out and opens the login page. Wrong credentials
+ * on the login form are a 401 too, but there is no session to end then, so
+ * the /auth/login, /auth/register and password-reset calls never trigger it.
+ */
+let sessionExpired: (() => void) | null = null;
+export const onSessionExpired = (handler: (() => void) | null): void => {
+  sessionExpired = handler;
+};
+const SIGN_IN_PATHS = ['/auth/login', '/auth/register', '/auth/forgot', '/auth/reset'];
+
 async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers['content-type'] = 'application/json';
@@ -99,6 +112,11 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
 
   if (!response.ok) {
     const error = payload?.error ?? {};
+    if (response.status === 401 && stored && !SIGN_IN_PATHS.includes(path)) {
+      token.clear();
+      sessionExpired?.();
+      throw new ApiError(401, 'SESSION_EXPIRED', 'Your session has ended. Please log in again.');
+    }
     if (response.status === 401) token.clear();
     throw new ApiError(
       response.status,

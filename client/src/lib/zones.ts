@@ -55,7 +55,13 @@ export const ZONE_SHORT: Record<ZoneId, string> = {
   everyday: 'everyday',
 };
 
-export const zc = (z: ZoneId | string): string => ZONE_COLOUR[z as ZoneId] ?? '#9B8CFF';
+/**
+ * A zone's colour, as a CSS variable. The value of --z-<zone> depends on the
+ * theme (styles/light.css gives each zone a darker ink that keeps 4.5:1 on a
+ * light background), so a switch of theme recolours every chart, chip and
+ * label at once, with no re-render. ZONE_COLOUR is the dark-theme value.
+ */
+export const zc = (z: ZoneId | string): string => (z in ZONE_COLOUR ? `var(--z-${z})` : 'var(--accent)');
 export const zl = (z: ZoneId | string): string => ZONE_NAME[z as ZoneId] ?? z;
 export const cap = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 

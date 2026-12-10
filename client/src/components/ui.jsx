@@ -19,7 +19,7 @@ export function ZoneTag({ zone }) {
 export function FieldError({ id, on, children }) {
   return (
     <p className={`err${on ? ' on' : ''}`} id={id}>
-      <Warn c="#FF9B8A" s={13} /> <span>{children}</span>
+      <Warn c="var(--err)" s={13} /> <span>{children}</span>
     </p>
   );
 }

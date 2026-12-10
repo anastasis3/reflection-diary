@@ -379,7 +379,7 @@ function Dynamics({ zone, trend: t, onPick }) {
               stroke="#A855F7"
               strokeOpacity="0.22"
             />
-            <text x={pl - 8} y={(py(v) + 4).toFixed(1)} fontSize="10" fill="#8B89A3" textAnchor="end">
+            <text x={pl - 8} y={(py(v) + 4).toFixed(1)} fontSize="10" fill="var(--muted)" textAnchor="end">
               {v.toFixed(2)}
             </text>
           </g>
@@ -402,7 +402,7 @@ function Dynamics({ zone, trend: t, onPick }) {
           cy={py(end[1]).toFixed(1)}
           r="4.5"
           fill={col}
-          stroke="#14131F"
+          stroke="var(--chart-gap)"
           strokeWidth="2"
         />
         {moves.map(({ p, d }) => {
@@ -429,7 +429,7 @@ function Dynamics({ zone, trend: t, onPick }) {
                 width={w.toFixed(1)}
                 height="20"
                 rx="7"
-                fill="#1A1929"
+                fill="var(--chart-tip)"
                 stroke="#9B8CFF"
               />
               <text
@@ -437,13 +437,20 @@ function Dynamics({ zone, trend: t, onPick }) {
                 y={(by + 14).toFixed(1)}
                 fontSize="11"
                 fontWeight="600"
-                fill="#F0EFFB"
+                fill="var(--txt)"
                 textAnchor="middle"
                 fontFamily="inherit"
               >
                 {lab}
               </text>
-              <circle cx={x.toFixed(1)} cy={y.toFixed(1)} r="5" fill="#14131F" stroke="#9B8CFF" strokeWidth="2" />
+              <circle
+                cx={x.toFixed(1)}
+                cy={y.toFixed(1)}
+                r="5"
+                fill="var(--chart-gap)"
+                stroke="#9B8CFF"
+                strokeWidth="2"
+              />
             </g>
           );
         })}

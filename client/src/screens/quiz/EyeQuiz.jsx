@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createEyeScene } from '../../eye/scene.js';
 import { zc, zl } from '../../lib/zones.ts';
 import { reduceMotion } from '../../lib/format.ts';
+import { SaveStatus } from './SaveStatus.jsx';
 
 // statement 1 already sits one step inside; the ninth answer reaches the tunnel's heart
 const depthFor = (step) => (step + 1) / 10;
@@ -21,7 +22,18 @@ const sm = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-export default function EyeQuiz({ statements, answers, step: savedStep, onAnswer, onStep, onFinish, onClassic }) {
+export default function EyeQuiz({
+  statements,
+  answers,
+  step: savedStep,
+  saveStatus = 'idle',
+  onRetry,
+  finishing = false,
+  onAnswer,
+  onStep,
+  onFinish,
+  onClassic,
+}) {
   const host = useRef(null),
     canvas = useRef(null),
     closer = useRef(null),
@@ -89,7 +101,10 @@ export default function EyeQuiz({ statements, answers, step: savedStep, onAnswer
     scene.current?.setTarget(depthFor(s - 1)); // fly back out by one step
   }
 
+  // The diary opens only once the server has confirmed every answer.
+  const canEnter = saveStatus !== 'saving' && saveStatus !== 'error' && !finishing;
   function enter() {
+    if (!canEnter) return;
     if (calm) {
       onFinish();
       return;
@@ -262,6 +277,8 @@ export default function EyeQuiz({ statements, answers, step: savedStep, onAnswer
                 step={step}
                 value={answers[step]}
                 leaving={leaving}
+                saveStatus={saveStatus}
+                onRetry={onRetry}
                 onChoose={choose}
                 onBack={back}
               />
@@ -270,14 +287,24 @@ export default function EyeQuiz({ statements, answers, step: savedStep, onAnswer
         </section>
 
         <section className="ei-done" hidden={phase !== 'done'}>
-          {phase === 'done' && <DoneCard statements={statements} answers={answers} onEnter={enter} />}
+          {phase === 'done' && (
+            <DoneCard
+              statements={statements}
+              answers={answers}
+              saveStatus={saveStatus}
+              finishing={finishing}
+              canEnter={canEnter}
+              onRetry={onRetry}
+              onEnter={enter}
+            />
+          )}
         </section>
       </div>
     </div>
   );
 }
 
-function StatementCard({ statement, step, value, leaving, onChoose, onBack }) {
+function StatementCard({ statement, step, value, leaving, saveStatus, onRetry, onChoose, onBack }) {
   const card = useRef(null);
   const [hover, setHover] = useState(false); // no hover glow until the pointer actually moves
   const n = String(step + 1).padStart(2, '0');
@@ -318,13 +345,17 @@ function StatementCard({ statement, step, value, leaving, onChoose, onBack }) {
         <button className="ei-back" type="button" disabled={step === 0} onClick={onBack}>
           ‹ Back
         </button>
-        <span>Press 1–5 · saved as you go</span>
+        {saveStatus === 'idle' ? (
+          <span>Press 1–5 · saved as you go</span>
+        ) : (
+          <SaveStatus status={saveStatus} onRetry={onRetry} className="ei-save" />
+        )}
       </div>
     </div>
   );
 }
 
-function DoneCard({ statements, answers, onEnter }) {
+function DoneCard({ statements, answers, saveStatus, finishing, canEnter, onRetry, onEnter }) {
   const button = useRef(null);
   useEffect(() => {
     button.current?.focus({ preventScroll: true });
@@ -356,9 +387,10 @@ function DoneCard({ statements, answers, onEnter }) {
           </li>
         ))}
       </ul>
-      <button className="ei-enter" type="button" ref={button} onClick={onEnter}>
-        Enter the diary
+      <button className="ei-enter" type="button" ref={button} disabled={!canEnter} onClick={onEnter}>
+        {finishing ? 'Saving your profile…' : saveStatus === 'saving' ? 'Saving your answers…' : 'Enter the diary'}
       </button>
+      {saveStatus === 'error' && <SaveStatus status="error" onRetry={onRetry} className="ei-note" />}
       <p className="ei-note">You can change these numbers later in Profile</p>
     </div>
   );

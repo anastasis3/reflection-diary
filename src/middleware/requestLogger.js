@@ -1,7 +1,7 @@
 /**
  * Gives every request an id and logs one structured line when it finishes:
  * request id, method, path, status, duration and — once signed in — the
- * account id.
+ * account id. The same numbers go to the metrics (utils/metrics.js).
  *
  * The id comes from an incoming X-Request-Id header (a proxy may set one) or
  * is generated. It is sent back in the X-Request-Id response header and is
@@ -14,6 +14,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { logger } from '../utils/logger.js';
+import { recordRequest } from '../utils/metrics.js';
 
 const VALID_ID = /^[\w.-]{1,64}$/;
 
@@ -33,10 +34,12 @@ export function requestLogger(req, res, next) {
   const startedAt = process.hrtime.bigint();
   res.on('finish', () => {
     const ms = Math.round(Number(process.hrtime.bigint() - startedAt) / 1e5) / 10;
+    const path = req.originalUrl.split('?')[0];
+    recordRequest({ method: req.method, path, status: res.statusCode, ms });
     req.log[levelFor(res.statusCode)](
       {
         method: req.method,
-        path: req.originalUrl.split('?')[0],
+        path,
         status: res.statusCode,
         ms,
         ...(req.user?.id ? { userId: req.user.id } : {}),

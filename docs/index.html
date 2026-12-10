@@ -13,12 +13,18 @@
     reached, the message below stays on screen and points at the two files that
     are readable without any tooling at all.
   -->
+  <!--
+    The page stays light: Redoc draws its middle column with dark text on a
+    transparent background, so a dark page behind it makes the text unreadable.
+    Only the right-hand column (request and response samples) is dark, as
+    Redoc draws it.
+  -->
   <style>
-    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0C0B14; color: #F0EFFB; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #FFFFFF; color: #1F1D2B; }
     #fallback { max-width: 640px; margin: 15vh auto; padding: 0 24px; line-height: 1.6; }
     #fallback h1 { font-size: 22px; }
-    #fallback a { color: #9B8CFF; }
-    #fallback code { background: #1A1929; padding: 2px 6px; border-radius: 5px; font-size: 90%; }
+    #fallback a { color: #5B4FD1; }
+    #fallback code { background: #F1F0F7; padding: 2px 6px; border-radius: 5px; font-size: 90%; }
   </style>
 </head>
 <body>

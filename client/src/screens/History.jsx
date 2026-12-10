@@ -14,8 +14,13 @@
  * Data: GET /history/summary, /history/calendar?month=, /history/day/:day,
  * /profile/changes (for the "moved" line). Which of the three questions was
  * the random one is not shown here either.
+ *
+ * Switching fast: each day and each month remembers which one was asked for
+ * last. The card shows a day only with that day's own data — while it loads,
+ * the card says so instead of showing the previous day — and a reply that
+ * arrives late, for a day or a month the person has already left, is dropped.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../lib/api.ts';
 import { zc, zl } from '../lib/zones.ts';
@@ -37,6 +42,8 @@ const thisMonth = () => todayIso().slice(0, 7);
 
 // Kept while the person visits another screen and comes back.
 const memo = { month: null, day: null, filter: null };
+/** Forgets the remembered month, day and filter (tests; a new session). */
+export const resetHistoryMemo = () => Object.assign(memo, { month: null, day: null, filter: null });
 
 export default function History() {
   const { entries, loadEntries, notify } = useDiary();
@@ -45,7 +52,10 @@ export default function History() {
   const [calendar, setCalendar] = useState(null);
   const [changes, setChanges] = useState([]);
   const [day, setDay] = useState(memo.day);
+  // { day, status: 'loading' | 'ready' | 'error', data?, message? } — always tagged with its day
   const [dayData, setDayData] = useState(null);
+  // what the person asked for last; a reply for anything else is out of date
+  const wanted = useRef({ day: memo.day, month: memo.month ?? thisMonth() });
   const [filter, setFilter] = useState(memo.filter);
   const [tip, setTip] = useState(null); // { day, rect }
 
@@ -56,8 +66,9 @@ export default function History() {
     setChanges(ch.changes);
     // open the most recent day with an entry in this month
     const open = memo.day ?? [...cal.days].reverse().find((d) => d.entryCount > 0)?.day ?? null;
+    wanted.current.day = open;
     setDay(open);
-    setDayData(open ? await api.day(open) : null);
+    setDayData(open ? { day: open, status: 'ready', data: await api.day(open) } : null);
   });
 
   if (!state.ready) return <LoadState state={state} />;
@@ -65,21 +76,31 @@ export default function History() {
   async function openDay(d) {
     setTip(null);
     memo.day = d;
+    wanted.current.day = d;
     setDay(d);
+    if (!d) {
+      setDayData(null);
+      return;
+    }
+    setDayData({ day: d, status: 'loading' });
     try {
-      setDayData(d ? await api.day(d) : null);
+      const data = await api.day(d);
+      if (wanted.current.day === d) setDayData({ day: d, status: 'ready', data });
     } catch (e) {
-      notify(e.message);
+      if (wanted.current.day === d) setDayData({ day: d, status: 'error', message: e.message });
     }
   }
   async function toMonth(m) {
     memo.month = m;
+    wanted.current.month = m;
     setMonth(m);
+    setCalendar(null); // no days of the old month under the new month's name
+    openDay(null);
     try {
-      setCalendar(await api.calendar(m));
-      await openDay(null);
+      const cal = await api.calendar(m);
+      if (wanted.current.month === m) setCalendar(cal);
     } catch (e) {
-      notify(e.message);
+      if (wanted.current.month === m) notify(e.message);
     }
   }
   const pickFilter = (z) => {
@@ -152,10 +173,10 @@ export default function History() {
             onMonth={toMonth}
             onTip={setTip}
           />
-          <DayCard day={day} data={dayData} changes={changes} />
+          <DayCard day={day} state={dayData} changes={changes} onRetry={() => openDay(day)} />
         </div>
       )}
-      {tip && <DayTip tip={tip} calendar={calendar} entries={entries} />}
+      {tip && calendar && <DayTip tip={tip} calendar={calendar} entries={entries} />}
     </>
   );
 }
@@ -167,14 +188,14 @@ function MonthCalendar({ month, calendar: c, selected, filter, onPick, onMonth, 
       <div className="spread">
         <b className="card-heading">{monthName(month)}</b>
         <span className="meta">
-          <button className="linkbtn" aria-label="Previous month" onClick={() => onMonth(shiftMonth(month, -1))}>
+          <button className="linkbtn mnav" aria-label="Previous month" onClick={() => onMonth(shiftMonth(month, -1))}>
             ‹
           </button>{' '}
-          <button className="linkbtn" disabled={isCurrent} onClick={() => onMonth(thisMonth())}>
+          <button className="linkbtn mnav" disabled={isCurrent} onClick={() => onMonth(thisMonth())}>
             today
           </button>{' '}
           <button
-            className="linkbtn"
+            className="linkbtn mnav"
             aria-label="Next month"
             disabled={isCurrent}
             onClick={() => onMonth(shiftMonth(month, 1))}
@@ -183,14 +204,15 @@ function MonthCalendar({ month, calendar: c, selected, filter, onPick, onMonth, 
           </button>
         </span>
       </div>
-      <div className="mcal">
+      <div className="mcal" aria-busy={!c}>
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
           <b key={d}>{d}</b>
         ))}
-        {[...Array(c.firstWeekday)].map((_, i) => (
+        {!c && <p className="meta mcal-loading">Loading {monthName(month)}…</p>}
+        {[...Array(c?.firstWeekday ?? 0)].map((_, i) => (
           <span key={`pad${i}`} className="mday pad" />
         ))}
-        {c.days.map((d) => {
+        {(c?.days ?? []).map((d) => {
           const zs = d.zones.map((z) => z.id),
             sel = d.day === selected,
             has = d.entryCount > 0;
@@ -261,7 +283,30 @@ function Empty({ title, children }) {
   );
 }
 
-function DayCard({ day, data, changes }) {
+function DayCard({ day, state, changes, onRetry }) {
+  // a state for another day is never shown under this day's date
+  const data = state?.day === day && state.status === 'ready' ? state.data : null;
+  if (day && state?.day === day && state.status === 'loading')
+    return (
+      <div className="card" aria-busy="true">
+        <b className="day-title">{longDate(day)}</b>
+        <p className="meta" role="status">
+          Loading this day…
+        </p>
+      </div>
+    );
+  if (day && state?.day === day && state.status === 'error')
+    return (
+      <div className="card">
+        <b className="day-title">{longDate(day)}</b>
+        <p className="err on" role="alert">
+          Could not load this day: {state.message}
+        </p>
+        <button className="btn ghost" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    );
   if (!day || !data)
     return (
       <Empty title="Pick a day">

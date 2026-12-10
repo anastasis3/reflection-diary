@@ -6,26 +6,26 @@
 
 /* ---------- text ---------- */
 .card-label {
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--txt2);
 }
 
 .card-heading {
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 
 .section-title {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 
 .card-text {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--txt2);
 }
 
 .card-text.small {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .card-text.below {
@@ -38,12 +38,12 @@
 
 .dialog-title {
   margin: 0 0 10px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .dialog-text {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--txt2);
 }
 
@@ -59,20 +59,20 @@
   margin: 0;
   padding-top: 12px;
   border-top: 1px solid var(--div);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--err);
 }
 
 .empty-title {
   margin: 10px 0 4px;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 
 .empty-text {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--txt2);
 }
 
@@ -189,7 +189,7 @@
 }
 
 .auth-switch {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--txt2);
   text-align: center;
 }
@@ -233,18 +233,18 @@ a.plain {
   border: 1px solid var(--ok);
   border-radius: 9px;
   background: rgba(61, 219, 168, 0.08);
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ok);
 }
 
 .explain-title {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--accent);
 }
 
 .explain-text {
   margin: 8px 0 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--txt2);
 }
 
@@ -263,11 +263,11 @@ a.plain {
 }
 
 .quiet-title {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .done-title {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 
 .done-text {
@@ -280,7 +280,7 @@ a.plain {
 }
 
 .linkbtn-small {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .linkbtn-quiet {
@@ -301,20 +301,20 @@ a.plain {
 }
 
 .quiz-count {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--txt2);
 }
 
 .statement {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.35;
 }
 
 /* ---------- History ---------- */
 .day-title {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 
 .day-zones {
@@ -328,14 +328,14 @@ a.plain {
 
 .day-question {
   margin: 0 0 12px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   color: var(--txt2);
 }
 
 .moved-line {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .row.centered {
@@ -346,4 +346,52 @@ a.plain {
 /* ---------- Settings ---------- */
 .setting-text {
   max-width: 420px;
+}
+
+/* --- the quiz: where the answers are ------------------------------------- */
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.save-status.saving::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+.save-status.saved::before {
+  content: '✓';
+  color: var(--ok);
+  font-weight: 700;
+}
+.save-status.error {
+  color: var(--err);
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-status.saving::before {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+}
+.ei-enter[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+.ei-save.save-status.error {
+  color: #ffb4a8;
+}
+.mcal-loading {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px 0;
 }

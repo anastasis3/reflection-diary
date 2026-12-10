@@ -1,0 +1,321 @@
+/* =====================================================================
+   Adaptive layer: what changes with the device, laid over the theme.
+
+     1. zone colours as variables (light.css gives the light-theme inks)
+     2. text size: every text is in rem, so one value scales them all
+     3. phones (≤ 640 px): a tab bar at the bottom, reachable with one hand
+     4. touch screens: every control at least 44 × 44 px
+     5. the on-screen keyboard never covers the text box or Save
+     6. very small and very large screens
+
+   The attributes it reads on <html> are set by lib/display.ts (data-theme,
+   data-text-size) and lib/device.ts (data-form, data-input, data-keyboard,
+   --keyboard). Everything also works from the media queries alone, before
+   the script runs.
+   ===================================================================== */
+
+/* --- 1. zone colours (dark theme) ------------------------------------- */
+:root {
+  --z-work: #a99bff;
+  --z-energy: #f3be8c;
+  --z-self: #d8b4f2;
+  --z-interest: #8fd1e8;
+  --z-meaning: #b4c6f0;
+  --z-everyday: #95dcc6;
+  --z-health: #9bd9a2;
+  --z-people: #edb4d0;
+  --z-emotion: #edd392;
+  /* chart backgrounds that must match the card behind them */
+  --chart-gap: #14131f;
+  --chart-tip: #1a1929;
+  /* the bottom tab bar on phones */
+  --tabbar-bg: rgba(12, 6, 24, 0.94);
+  --tabbar-h: 64px;
+}
+
+/* --- 2. text size (Settings → Display) -------------------------------- */
+html {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html[data-text-size='small'] {
+  font-size: 87.5%;
+}
+html[data-text-size='large'] {
+  font-size: 112.5%;
+}
+html[data-text-size='larger'] {
+  font-size: 125%;
+}
+
+/* The navigation icons are for the phone tab bar only. */
+#nav .nav-icon {
+  display: none;
+}
+
+/* --- 3. phones: the navigation becomes a tab bar at the bottom -------- */
+@media (max-width: 640px) {
+  .topbar {
+    flex-wrap: nowrap;
+  }
+  #nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+    padding: 6px max(8px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
+    background: var(--tabbar-bg);
+    border-top: 1px solid var(--div);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.18);
+  }
+  #nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 52px;
+    padding: 6px 2px;
+    border-radius: 14px;
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+  #nav .nav-icon {
+    display: block;
+    flex: none;
+  }
+  /* room under the last card for the bar */
+  body.app-on main {
+    padding-bottom: calc(var(--tabbar-h) + 32px + env(safe-area-inset-bottom, 0px));
+  }
+  /* the calendar button of the week strip duplicates "History" in the bar */
+  .weekrow .cal-btn {
+    display: none;
+  }
+  .weekrow .days {
+    flex-wrap: nowrap;
+    gap: 4px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .weekrow .day {
+    width: auto;
+    flex: 1 1 0;
+    max-width: 48px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    min-height: 44px;
+  }
+  .weekrow .wstats {
+    text-align: left;
+  }
+  /* one-hand use: the main actions run the full width, at the thumb's level */
+  .qpick .btn,
+  .rate button {
+    width: 100%;
+  }
+  .rate {
+    flex-direction: column;
+  }
+  /* the month calendar: 7 columns of at least 44 px on a 360 px screen */
+  .mcal {
+    gap: 4px;
+  }
+  .histgrid .card {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* The keyboard is up: the tab bar steps aside, so the text box has the room. */
+html[data-keyboard='open'] #nav {
+  display: none;
+}
+
+/* --- 4. touch screens and narrow windows: 44 × 44 px controls ---------- */
+@media (pointer: coarse), (max-width: 760px) {
+  .btn,
+  .btn.ghost,
+  .qpick .btn.ghost,
+  .pill,
+  .rate button,
+  .zpick select,
+  input[type='email'],
+  input[type='password'],
+  input[type='text'] {
+    min-height: 44px;
+  }
+  #nav button {
+    min-height: 44px;
+  }
+  /* text links keep their look; the area that takes the tap grows round them */
+  .linkbtn {
+    position: relative;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .linkbtn-small,
+  .meta .linkbtn {
+    min-height: 0;
+  }
+  .linkbtn-small::after,
+  .meta .linkbtn::after {
+    content: '';
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  .linkbtn.mnav {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .reveal {
+    width: 44px;
+    height: 44px;
+  }
+  .mday {
+    min-height: 44px;
+  }
+  /* radar labels: a transparent stroke widens the area that takes the tap */
+  text.zlabel {
+    stroke: transparent;
+    stroke-width: 34px;
+    stroke-linejoin: round;
+  }
+}
+
+/* --- 5. the on-screen keyboard ---------------------------------------- */
+/* While writing on a phone, Save stays in view above the keyboard: it sticks
+   to the bottom of the visible part of the page. --keyboard is the height
+   the keyboard covers where the browser does not shrink the page for it
+   (iOS); where it does (Android, interactive-widget=resizes-content) it is 0. */
+@media (max-width: 760px), (pointer: coarse) {
+  #save {
+    position: sticky;
+    bottom: calc(8px + var(--keyboard, 0px) + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+  body.app-on #save {
+    bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-keyboard='open'] body.app-on #save {
+    bottom: calc(8px + var(--keyboard, 0px));
+  }
+}
+@media (min-width: 641px) {
+  body.app-on #save {
+    bottom: calc(8px + var(--keyboard, 0px));
+  }
+}
+textarea {
+  scroll-margin-block: 96px;
+}
+
+/* --- 6. the extremes --------------------------------------------------- */
+/* a watch or a folded phone: one column, smaller gaps, no fixed widths */
+@media (max-width: 340px) {
+  main {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .card {
+    padding: 14px;
+  }
+  #nav button span {
+    font-size: 0.6875rem;
+  }
+  .wstats {
+    display: none;
+  }
+}
+/* a short landscape phone: the tab bar gets slimmer */
+@media (max-width: 640px) and (max-height: 480px) {
+  #nav button {
+    flex-direction: row;
+    min-height: 44px;
+  }
+}
+/* 4K and ultrawide: the content stays readable instead of stretching */
+@media (min-width: 1921px) {
+  html {
+    font-size: 112.5%;
+  }
+  html[data-text-size='small'] {
+    font-size: 100%;
+  }
+  html[data-text-size='large'] {
+    font-size: 125%;
+  }
+  html[data-text-size='larger'] {
+    font-size: 137.5%;
+  }
+}
+
+/* --- Settings → Display: segmented choices (radio buttons underneath) -- */
+.seg {
+  border: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+.seg legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--txt2);
+}
+.seg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--brd);
+  border-radius: 14px;
+  background: var(--elev);
+}
+.seg-options label {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 56px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: var(--txt2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seg-options input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.seg-options label.on {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #a21caf);
+}
+.seg-options label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

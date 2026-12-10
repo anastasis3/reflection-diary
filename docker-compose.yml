@@ -1,0 +1,66 @@
+# Local and self-hosted run of the Reflection Diary.
+#
+#   docker compose up --build                    the diary on http://localhost:3000
+#   docker compose --profile monitoring up       + Prometheus on http://localhost:9090
+#
+# Settings come from .env if it exists (the same file `npm start` reads);
+# without it the diary runs on the memory driver with a development secret,
+# which is fine on your own machine and refused in production (checkConfig).
+# See docs/operations.md.
+
+services:
+  app:
+    build: .
+    image: reflection-diary:local
+    init: true # reaps the process; a crash ends the container and the restart policy starts a new one
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      JWT_SECRET: ${JWT_SECRET:-local-compose-secret-change-me}
+      DB_DRIVER: ${DB_DRIVER:-memory}
+      DATA_FILE: /app/data/db.json
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    volumes:
+      - diary-data:/app/data # entries survive a restart and a rebuild
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    stop_grace_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - '9090:9090'
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+
+volumes:
+  diary-data:
+  prometheus-data:

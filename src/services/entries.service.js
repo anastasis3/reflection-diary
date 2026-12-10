@@ -18,6 +18,7 @@ import ApiError from '../utils/ApiError.js';
 import {
   entriesRepo, promptsShownRepo, consentsRepo, weightsRepo,
 } from '../repositories/index.js';
+import { recordAnalysis } from '../utils/metrics.js';
 import { classify } from './classification.service.js';
 import { applyEntryScores, applyChoiceBoost } from './adaptation.service.js';
 import { ownQuestion } from './questions.service.js';
@@ -80,6 +81,7 @@ export async function create(userId, { text, promptShownId }) {
   if (!(await consentsRepo.isActive(userId, 'ai_processing'))) {
     // Consent withdrawn in Settings: the entry is kept, unanalysed, and the
     // profile deliberately stops moving.
+    recordAnalysis('skipped');
     return { entry: present(await entriesRepo.findById(entry.id)), analysis: 'skipped_no_consent', weightChanges: [], boost };
   }
 
@@ -87,10 +89,12 @@ export async function create(userId, { text, promptShownId }) {
   try {
     scores = await classify(entry.text);
   } catch {
+    recordAnalysis('failed');
     await entriesRepo.markFailed(entry.id);
     return { entry: present(await entriesRepo.findById(entry.id)), analysis: 'failed', weightChanges: [], boost };
   }
 
+  recordAnalysis('classified');
   await entriesRepo.saveScores(entry.id, scores);
 
   // --- 4. the profile moves ------------------------------------------------

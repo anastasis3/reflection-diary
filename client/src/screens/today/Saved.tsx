@@ -16,7 +16,7 @@ interface Props {
 
 export default function Saved({ saved, rating, bursting, open, onRate, onChoose }: Props) {
   const fx = (kind: Rating) => (bursting === kind ? `rfx-${kind}` : '');
-  const thumbColour = (kind: Rating) => (rating === kind ? '#9B8CFF' : '#C9C6E8');
+  const thumbColour = (kind: Rating) => (rating === kind ? 'var(--accent)' : 'var(--txt2)');
   return (
     <div>
       <p className="okline">

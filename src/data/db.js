@@ -16,6 +16,7 @@
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import config from '../config/index.js';
+import { logger } from '../utils/logger.js';
 import * as schema from './schema.js';
 
 // numeric(4,3) comes back from pg as a string by default ("0.430"), because a
@@ -42,7 +43,17 @@ export function getPool() {
       max: 5,
       // Supabase requires TLS; a local PostgreSQL usually has none.
       ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
+      // Fail a request in seconds when the database is out of reach, instead
+      // of letting it wait for ever: the person gets a 503 and can retry.
+      connectionTimeoutMillis: 5000,
+      query_timeout: 15000,
+      idleTimeoutMillis: 30000,
     });
+    // An idle connection that the database drops (a restart, a failover on
+    // Supabase's side) raises an error on the pool. Without a listener Node
+    // would treat it as unhandled and stop the whole process; with it, the
+    // pool discards that connection and opens a new one on the next query.
+    pool.on('error', (error) => logger.warn({ err: { code: error.code, message: error.message } }, 'database connection lost; the pool will reconnect'));
   }
   return pool;
 }

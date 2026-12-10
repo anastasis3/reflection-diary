@@ -408,7 +408,7 @@ export default function Radar({ weights, size = 240, pastDay = null, onBackToTod
             x={cx + 5}
             y={(cy - R * k + 3).toFixed(1)}
             fontSize="7"
-            fill="#8B89A3"
+            fill="var(--muted)"
             fillOpacity="0.6"
             fontFamily="inherit"
           >
@@ -450,9 +450,9 @@ export default function Radar({ weights, size = 240, pastDay = null, onBackToTod
                 cx={x.toFixed(1)}
                 cy={y.toFixed(1)}
                 r={isTop ? 3.6 : 2.4}
-                fill={isTop ? zc(z) : '#9B8CFF'}
+                fill={isTop ? zc(z) : 'var(--accent)'}
                 fillOpacity={isTop ? 1 : 0.85}
-                stroke={isTop ? '#07030E' : undefined}
+                stroke={isTop ? 'var(--base)' : undefined}
                 strokeWidth={isTop ? 1.2 : undefined}
               />
               {isTop && (

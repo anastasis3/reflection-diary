@@ -8,10 +8,10 @@ const svg = (s, h, viewBox, children) => (
   </svg>
 );
 
-export const Spark = ({ c = '#9B8CFF', s = 16 }) =>
+export const Spark = ({ c = 'var(--accent)', s = 16 }) =>
   svg(s, s, '0 0 16 16', <path d="M8,1 L9.5,6.1 L14.6,7.6 L9.5,9.1 L8,14.2 L6.5,9.1 L1.4,7.6 L6.5,6.1 Z" fill={c} />);
 
-export const Check = ({ c = '#3DDBA8', s = 16 }) =>
+export const Check = ({ c = 'var(--ok)', s = 16 }) =>
   svg(
     s,
     s,
@@ -26,7 +26,7 @@ export const Check = ({ c = '#3DDBA8', s = 16 }) =>
     />,
   );
 
-export const Warn = ({ c = '#FF9B8A', s = 16 }) =>
+export const Warn = ({ c = 'var(--err)', s = 16 }) =>
   svg(
     s,
     s,
@@ -38,7 +38,7 @@ export const Warn = ({ c = '#FF9B8A', s = 16 }) =>
     </>,
   );
 
-export const Info = ({ c = '#9B8CFF', s = 16 }) =>
+export const Info = ({ c = 'var(--accent)', s = 16 }) =>
   svg(
     s,
     s,
@@ -50,7 +50,7 @@ export const Info = ({ c = '#9B8CFF', s = 16 }) =>
     </>,
   );
 
-export const Clock = ({ c = '#8B89A3', s = 14 }) =>
+export const Clock = ({ c = 'var(--muted)', s = 14 }) =>
   svg(
     s,
     s,
@@ -61,7 +61,7 @@ export const Clock = ({ c = '#8B89A3', s = 14 }) =>
     </>,
   );
 
-export const Lock = ({ c = '#9B8CFF', s = 15 }) =>
+export const Lock = ({ c = 'var(--accent)', s = 15 }) =>
   svg(
     s,
     s,
@@ -72,7 +72,7 @@ export const Lock = ({ c = '#9B8CFF', s = 15 }) =>
     </>,
   );
 
-export const Key = ({ c = '#9B8CFF', s = 15 }) =>
+export const Key = ({ c = 'var(--accent)', s = 15 }) =>
   svg(
     s,
     s,
@@ -83,7 +83,7 @@ export const Key = ({ c = '#9B8CFF', s = 15 }) =>
     </>,
   );
 
-export const Trash = ({ c = '#9B8CFF', s = 15 }) =>
+export const Trash = ({ c = 'var(--accent)', s = 15 }) =>
   svg(
     s,
     s,
@@ -100,14 +100,14 @@ export const Trash = ({ c = '#9B8CFF', s = 15 }) =>
 
 const line = { fill: 'none', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' };
 
-export const Eye = ({ c = '#C9C6E8', s = 20 }) => (
+export const Eye = ({ c = 'var(--txt2)', s = 20 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" stroke={c} {...line}>
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
     <circle cx="12" cy="12" r="3" />
   </svg>
 );
 
-export const EyeOff = ({ c = '#C9C6E8', s = 20 }) => (
+export const EyeOff = ({ c = 'var(--txt2)', s = 20 }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true" stroke={c} {...line}>
     <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.5M6.6 6.6A17.5 17.5 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
@@ -115,7 +115,7 @@ export const EyeOff = ({ c = '#C9C6E8', s = 20 }) => (
   </svg>
 );
 
-export const Thumb = ({ c = '#C9C6E8', up = true, s = 18 }) =>
+export const Thumb = ({ c = 'var(--txt2)', up = true, s = 18 }) =>
   svg(
     s,
     s,
@@ -126,7 +126,7 @@ export const Thumb = ({ c = '#C9C6E8', up = true, s = 18 }) =>
     </g>,
   );
 
-export const Calendar = ({ c = '#8B89A3', s = 18 }) =>
+export const Calendar = ({ c = 'var(--muted)', s = 18 }) =>
   svg(
     s,
     s,
@@ -137,7 +137,7 @@ export const Calendar = ({ c = '#8B89A3', s = 18 }) =>
     </>,
   );
 
-export const Note = ({ c = '#6A6890', s = 34 }) =>
+export const Note = ({ c = 'var(--muted)', s = 34 }) =>
   svg(
     s,
     s * 1.25,
@@ -147,3 +147,52 @@ export const Note = ({ c = '#6A6890', s = 34 }) =>
       <path d="M9,12 h16 M9,21 h11 M9,30 h6" stroke={c} strokeWidth="2" strokeLinecap="round" />
     </>,
   );
+
+/**
+ * The four destinations of the main navigation. Drawn with currentColor, so
+ * they take the colour of their button in either theme. Shown on phones,
+ * where the navigation is a bar at the bottom of the screen.
+ */
+const NAV_PATHS = {
+  today: (
+    <>
+      <path d="M4 19.5h16" />
+      <path d="M14.5 4.5l4 4L9 18H5v-4z" />
+    </>
+  ),
+  profile: (
+    <>
+      <path d="M12 3l8.5 6.2-3.2 10H6.7L3.5 9.2z" />
+      <path d="M12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2z" />
+    </>
+  ),
+  history: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="3" />
+      <path d="M3.5 10h17M8 3v4M16 3v4" />
+    </>
+  ),
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3L5.5 5.5" />
+    </>
+  ),
+};
+
+export const NavIcon = ({ name }) => (
+  <svg
+    className="nav-icon"
+    width="22"
+    height="22"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {NAV_PATHS[name]}
+  </svg>
+);

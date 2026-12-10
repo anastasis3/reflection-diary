@@ -76,6 +76,67 @@ paths:
                   uptime: { type: integer, description: Seconds since start. }
                   time: { type: string, format: date-time }
 
+  /ready:
+    get:
+      tags: [Health]
+      summary: Readiness check (the database answers)
+      description: |
+        Runs `select 1` on the database (Supabase driver) and waits at most
+        READY_TIMEOUT_MS. Uptime monitoring watches this endpoint; the platform's
+        own health check uses /health, so a database outage does not make it
+        restart a healthy process. See docs/operations.md.
+      security: []
+      responses:
+        '200':
+          description: The service and its storage answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, examples: [ready] }
+                  storage:
+                    type: object
+                    properties:
+                      driver: { type: string, enum: [memory, supabase] }
+                      ok: { type: boolean }
+                      ms: { type: integer }
+        '503':
+          description: The storage does not answer. Retry-After is set.
+          headers:
+            Retry-After:
+              schema: { type: integer, examples: [30] }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, examples: [unavailable] }
+                  storage:
+                    type: object
+                    properties:
+                      ok: { type: boolean, examples: [false] }
+                      ms: { type: integer }
+
+  /metrics:
+    get:
+      tags: [Health]
+      summary: Metrics in the Prometheus text format
+      description: |
+        Requests by method, route pattern and status, request duration
+        (histogram), AI analysis outcomes, storage up/down, memory and event
+        loop lag. No user ids, e-mails or text. When METRICS_TOKEN is set, the
+        request needs `Authorization: Bearer <METRICS_TOKEN>`.
+      security: []
+      responses:
+        '200':
+          description: The metrics.
+          content:
+            text/plain:
+              schema: { type: string }
+        '401':
+          description: METRICS_TOKEN is set and the request did not carry it.
+
   /zones:
     get:
       tags: [Catalogue]

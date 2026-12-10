@@ -13,11 +13,11 @@ body {
   border-bottom: 1px solid #1e1730;
 }
 .bar b {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .bar span {
   color: #8b89a3;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 main {
   max-width: 1000px;
@@ -26,19 +26,19 @@ main {
 }
 h1 {
   margin: 0 0 4px;
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .sub {
   color: #a9a6c4;
   margin: 0 0 22px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .live {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   color: #3ddba8;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .live i {
   width: 7px;
@@ -73,13 +73,13 @@ h1 {
 }
 .box h3 {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   color: #a9a6c4;
   font-weight: 600;
 }
 .box .big {
-  font-size: 34px;
+  font-size: 2.125rem;
   font-weight: 700;
   margin: 0;
   line-height: 1.1;
@@ -95,22 +95,22 @@ h1 {
 }
 .box p {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: #c9c6e8;
 }
 .box small {
   color: #8b89a3;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .tblwrap table {
   width: 100%;
   max-width: none;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 th {
   text-align: left;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: #8b89a3;
   font-weight: 500;
   padding: 8px 6px;
@@ -134,7 +134,7 @@ th.r {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .feed li {
   display: flex;
@@ -147,7 +147,7 @@ th.r {
   min-width: 110px;
 }
 .tag {
-  font-size: 11px;
+  font-size: 0.6875rem;
   border-radius: 6px;
   padding: 1px 6px;
   border: 1px solid #3a2f55;
@@ -187,12 +187,12 @@ input {
 }
 .err {
   color: #ff9b8a;
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 8px 0 0;
 }
 .note {
   color: #8b89a3;
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-top: 16px;
 }
 [hidden] {

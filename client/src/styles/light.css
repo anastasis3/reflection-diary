@@ -1,0 +1,302 @@
+/* =====================================================================
+   Light theme: the same violet identity on a pale lavender ground.
+
+   Applied when <html data-theme="light"> (Settings → Display, or the
+   device's own light mode while the choice is "System"). Only colours,
+   borders and shadows change: the layout, the type and the components are
+   the ones the dark theme uses, so the two read as one design system.
+
+   Every text colour here keeps at least 4.5:1 (WCAG 2.1 AA) on the page
+   and on a card:
+     --txt  #1e1033  16.2:1    --txt2  #3f2d5c  10.9:1    --muted #5f5378  6.4:1
+     --accent #6d28d9 6.4:1    --err   #b42318   6.0:1    --ok    #0b7a55  4.8:1
+     zone inks 4.8–6.0:1; white on the button gradient 5.7–6.3:1
+   The quiz's eye intro keeps its night sky in both themes: it is a scene,
+   not a page.
+   ===================================================================== */
+
+:root[data-theme='light'] {
+  --base: #f6f2fc;
+  --surface: rgba(255, 255, 255, 0.86);
+  --elev: #ffffff;
+  --div: rgba(109, 40, 217, 0.14);
+  --brd: rgba(109, 40, 217, 0.32);
+  --txt: #1e1033;
+  --txt2: #3f2d5c;
+  --muted: #5f5378;
+  --accent: #6d28d9;
+  --deep: #6d28d9;
+  --ok: #0b7a55;
+  --err: #b42318;
+  --track: rgba(109, 40, 217, 0.1);
+  --neon: #a21caf;
+  --chart-gap: #ffffff;
+  --chart-tip: #ffffff;
+  --tabbar-bg: rgba(255, 255, 255, 0.95);
+
+  --z-work: #5b4bd6;
+  --z-energy: #9a4f0c;
+  --z-self: #8a3fbf;
+  --z-interest: #0f6f8c;
+  --z-meaning: #3a5aa3;
+  --z-everyday: #0f7a64;
+  --z-health: #2a7a37;
+  --z-people: #ab3569;
+  --z-emotion: #7d5f00;
+
+  color-scheme: light;
+}
+
+/* --- page, frame, top bar ---------------------------------------------- */
+:root[data-theme='light'],
+:root[data-theme='light'] body[data-screen='register'],
+:root[data-theme='light'] body[data-screen='login'] {
+  background: #f6f2fc;
+}
+:root[data-theme='light'] body {
+  background:
+    radial-gradient(900px 600px at 18% -10%, rgba(167, 139, 250, 0.28), transparent 60%),
+    radial-gradient(800px 700px at 100% 30%, rgba(232, 121, 249, 0.14), transparent 60%),
+    radial-gradient(700px 600px at 30% 110%, rgba(196, 181, 253, 0.3), transparent 60%), #f6f2fc;
+  color: var(--txt);
+}
+:root[data-theme='light'] body.app-on #haze {
+  opacity: 0.45;
+}
+:root[data-theme='light'] .topbar,
+:root[data-theme='light'] body[data-screen='register'] .topbar,
+:root[data-theme='light'] body[data-screen='login'] .topbar {
+  background: rgba(255, 255, 255, 0.96);
+  border-bottom-color: rgba(109, 40, 217, 0.14);
+}
+:root[data-theme='light'] .brand {
+  text-shadow: none;
+}
+:root[data-theme='light'] nav button {
+  color: var(--txt2);
+}
+:root[data-theme='light'] nav button:hover {
+  background: rgba(109, 40, 217, 0.08);
+}
+:root[data-theme='light'] nav button[aria-current='page'] {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #a21caf);
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3);
+}
+@media (max-width: 640px) {
+  :root[data-theme='light'] #nav {
+    box-shadow: 0 -6px 20px rgba(76, 29, 149, 0.08);
+  }
+}
+
+/* --- cards ------------------------------------------------------------- */
+:root[data-theme='light'] .card {
+  background: var(--surface);
+  border-color: rgba(109, 40, 217, 0.16);
+  box-shadow:
+    0 6px 24px rgba(76, 29, 149, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+:root[data-theme='light'] .card:hover {
+  border-color: rgba(109, 40, 217, 0.34);
+  box-shadow: 0 10px 30px rgba(76, 29, 149, 0.12);
+}
+:root[data-theme='light'] .card.glow {
+  border-color: rgba(109, 40, 217, 0.38);
+  box-shadow:
+    0 0 0 4px rgba(124, 58, 237, 0.06),
+    0 10px 30px rgba(76, 29, 149, 0.1);
+}
+:root[data-theme='light'] .quietcard {
+  background: rgba(255, 255, 255, 0.6);
+}
+:root[data-theme='light'] .qpick:hover,
+:root[data-theme='light'] .readcard:hover {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--zc) 14%, transparent),
+    0 10px 30px rgba(76, 29, 149, 0.1);
+}
+
+/* --- buttons and links ------------------------------------------------- */
+:root[data-theme='light'] .btn {
+  background: linear-gradient(135deg, #7c3aed, #a21caf);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.25);
+}
+:root[data-theme='light'] .btn:hover {
+  box-shadow: 0 8px 24px rgba(162, 28, 175, 0.3);
+}
+:root[data-theme='light'] .btn[disabled] {
+  background: rgba(109, 40, 217, 0.1);
+  color: var(--muted);
+  box-shadow: none;
+}
+:root[data-theme='light'] .btn.ghost {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(109, 40, 217, 0.4);
+  color: var(--txt2);
+  box-shadow: none;
+}
+:root[data-theme='light'] .btn.ghost:hover {
+  border-color: #6d28d9;
+  color: #4c1d95;
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.14);
+}
+:root[data-theme='light'] .btn.danger {
+  background: rgba(180, 35, 24, 0.04);
+  border-color: var(--err);
+  color: var(--err);
+}
+:root[data-theme='light'] .linkbtn:hover {
+  color: #4c1d95;
+  text-shadow: none;
+}
+
+/* --- fields ------------------------------------------------------------ */
+:root[data-theme='light'] input[type='email'],
+:root[data-theme='light'] input[type='password'],
+:root[data-theme='light'] input[type='text'],
+:root[data-theme='light'] textarea,
+:root[data-theme='light'] .num {
+  background: #ffffff;
+  border-color: rgba(109, 40, 217, 0.3);
+  color: var(--txt);
+  box-shadow: inset 0 1px 2px rgba(30, 16, 51, 0.06);
+}
+:root[data-theme='light'] input::placeholder,
+:root[data-theme='light'] textarea::placeholder {
+  color: #6f6488;
+}
+:root[data-theme='light'] input[type='email']:focus,
+:root[data-theme='light'] input[type='password']:focus,
+:root[data-theme='light'] input[type='text']:focus,
+:root[data-theme='light'] textarea:focus,
+:root[data-theme='light'] .num:focus {
+  border-color: #6d28d9;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.18);
+}
+:root[data-theme='light'] textarea {
+  caret-color: #a21caf;
+}
+:root[data-theme='light'] .aibox {
+  background: rgba(124, 58, 237, 0.05);
+  border-color: rgba(109, 40, 217, 0.3);
+  box-shadow: none;
+}
+:root[data-theme='light'] .zpick {
+  background: #ffffff;
+  border-color: rgba(109, 40, 217, 0.3);
+}
+:root[data-theme='light'] .zpick select {
+  color: var(--txt);
+}
+
+/* --- week strip, pills, quiz scale, ratings ---------------------------- */
+:root[data-theme='light'] .day {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(109, 40, 217, 0.22);
+}
+:root[data-theme='light'] .day.viewing {
+  background: rgba(124, 58, 237, 0.12);
+}
+:root[data-theme='light'] .day.now {
+  animation-name: breathe-light;
+}
+@keyframes breathe-light {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--base),
+      0 0 0 3.5px #6d28d9,
+      0 0 10px 2px rgba(124, 58, 237, 0.18);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--base),
+      0 0 0 3.5px #6d28d9,
+      0 0 18px 5px rgba(162, 28, 175, 0.22);
+  }
+}
+:root[data-theme='light'] .pill {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(109, 40, 217, 0.28);
+}
+:root[data-theme='light'] .pill[aria-pressed='true'],
+:root[data-theme='light'] .sw[aria-checked='true'],
+:root[data-theme='light'] .scale button[aria-pressed='true'] {
+  background: linear-gradient(135deg, #7c3aed, #a21caf);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.28);
+}
+:root[data-theme='light'] .scale button,
+:root[data-theme='light'] .rate button,
+:root[data-theme='light'] .minirate button {
+  background: #ffffff;
+  border-color: rgba(109, 40, 217, 0.28);
+  color: var(--txt2);
+}
+:root[data-theme='light'] .rate button[aria-pressed='true'],
+:root[data-theme='light'] .minirate button[aria-pressed='true'] {
+  background: rgba(124, 58, 237, 0.1);
+  border-color: #6d28d9;
+  color: #4c1d95;
+  box-shadow: none;
+}
+:root[data-theme='light'] .rate button[aria-pressed='true'] svg path,
+:root[data-theme='light'] .rate button[aria-pressed='true'] svg g {
+  fill: #6d28d9;
+}
+
+/* --- history ----------------------------------------------------------- */
+:root[data-theme='light'] .mday {
+  border-color: rgba(109, 40, 217, 0.2);
+}
+:root[data-theme='light'] .mday.has {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(109, 40, 217, 0.34);
+}
+:root[data-theme='light'] .mday.sel {
+  outline-color: #6d28d9;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.12);
+}
+
+/* --- radar and charts -------------------------------------------------- */
+:root[data-theme='light'] .zlabel {
+  filter: none;
+}
+:root[data-theme='light'] .rv {
+  filter: drop-shadow(0 0 2px rgba(162, 28, 175, 0.45));
+}
+:root[data-theme='light'] #radarPoly {
+  fill-opacity: 0.28;
+}
+
+/* --- dialogs, tooltips, notices ---------------------------------------- */
+:root[data-theme='light'] dialog,
+:root[data-theme='light'] .tip {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(109, 40, 217, 0.3);
+  color: var(--txt);
+  box-shadow: 0 20px 50px rgba(76, 29, 149, 0.18);
+}
+:root[data-theme='light'] dialog::backdrop {
+  background: rgba(30, 16, 51, 0.35);
+}
+:root[data-theme='light'] .insight .ico {
+  border-color: rgba(109, 40, 217, 0.2);
+  box-shadow: none;
+}
+:root[data-theme='light'] .insight .facts span {
+  background: rgba(124, 58, 237, 0.06);
+  border-color: rgba(109, 40, 217, 0.2);
+}
+:root[data-theme='light'] .change-line {
+  background: rgba(11, 122, 85, 0.08);
+}
+
+/* --- focus ring: visible on the light ground --------------------------- */
+:root[data-theme='light'] :focus-visible {
+  outline-color: #6d28d9;
+}

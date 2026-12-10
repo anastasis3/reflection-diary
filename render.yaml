@@ -1,0 +1,78 @@
+# Infrastructure as code: the Render deployment of the Reflection Diary.
+#
+# Render reads this file as a Blueprint (Dashboard → New → Blueprint, or
+# Blueprints → the service → Sync). Everything about the service that is not
+# a secret is written here and reviewed in git like the code: runtime, build
+# and start commands, health check, scaling, and the list of environment
+# variables. Secrets are only *named* here (sync: false); their values are
+# typed once in the Render dashboard and never reach the repository.
+#
+# The database is Supabase (managed PostgreSQL + Auth), set up by the SQL in
+# supabase/migrations — the database half of the infrastructure as code.
+# See docs/operations.md.
+
+services:
+  - type: web
+    name: reflection-diary
+    runtime: node
+    plan: free
+    # region: frankfurt   # must match the region of an existing service; Render's default is oregon
+    branch: main
+    autoDeploy: true # every push to main that passes CI is deployed
+
+    # Built once, at deploy time; the start command only starts the server,
+    # so a restart after a crash takes seconds, not a rebuild.
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    startCommand: node src/server.js
+
+    # Liveness. Render stops routing to an instance that fails it and
+    # restarts it. It deliberately does not touch the database (that is
+    # /api/ready, watched by the uptime monitor), so a database outage does
+    # not cause pointless restarts.
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DB_DRIVER
+        value: supabase
+      - key: CLASSIFIER
+        value: claude
+      - key: QUESTIONS
+        value: claude
+      - key: CLAUDE_MODEL
+        value: claude-haiku-5-5
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: READY_TIMEOUT_MS
+        value: '2000'
+      - key: STARTUP_RETRIES
+        value: '5'
+      - key: STARTUP_RETRY_DELAY_MS
+        value: '1000'
+
+      # --- secrets: values only in the Render dashboard -------------------
+      - key: JWT_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: SUPABASE_DB_URL
+        sync: false
+      - key: ENTRY_ENCRYPTION_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: RESEARCH_PASSWORD
+        sync: false
+      - key: METRICS_TOKEN
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

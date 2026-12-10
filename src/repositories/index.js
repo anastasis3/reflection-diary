@@ -47,7 +47,32 @@ export async function initStorage() {
   return { driver: 'supabase', prompts: rows.length };
 }
 
+/**
+ * Can the storage answer right now? Used by GET /api/ready. For Supabase it
+ * runs `select 1` and gives up after READY_TIMEOUT_MS, so a hung connection
+ * reads as "down" instead of hanging the check. An object with a method, so
+ * a failover test can make it fail without a real database going down.
+ */
+export const storageHealth = {
+  async check() {
+    if (config.storage.driver !== 'supabase') return { driver: 'memory', ok: true };
+    const { query } = await import('../data/db.js');
+    const { StorageUnavailableError } = await import('../utils/outage.js');
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new StorageUnavailableError()), config.ops.readyTimeoutMs);
+    });
+    try {
+      await Promise.race([query('select 1'), timeout]);
+      return { driver: 'supabase', ok: true };
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+};
+
 export default {
+  storageHealth,
   accountsRepo, profilesRepo, consentsRepo, onboardingRepo, weightsRepo, entriesRepo,
   promptsShownRepo, researchRepo, initStorage,
 };

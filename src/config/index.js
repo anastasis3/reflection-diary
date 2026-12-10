@@ -101,6 +101,21 @@ export const config = {
   // from recent entries). The random control always comes from the bank.
   questions: process.env.QUESTIONS ?? 'bank',
 
+  /**
+   * Running the process: monitoring and recovery.
+   *   METRICS_TOKEN            if set, GET /api/metrics asks for
+   *                            "Authorization: Bearer <token>"; empty = open
+   *   READY_TIMEOUT_MS         how long GET /api/ready waits for the database
+   *   STARTUP_RETRIES          attempts to reach the database at start-up
+   *   STARTUP_RETRY_DELAY_MS   the first pause between them (doubles each time)
+   */
+  ops: {
+    metricsToken: process.env.METRICS_TOKEN ?? '',
+    readyTimeoutMs: num('READY_TIMEOUT_MS', 2000),
+    startupRetries: num('STARTUP_RETRIES', 5),
+    startupRetryDelayMs: num('STARTUP_RETRY_DELAY_MS', 1000),
+  },
+
   // The researcher console (/research.html). Empty = turned off.
   research: { password: process.env.RESEARCH_PASSWORD ?? '' },
 

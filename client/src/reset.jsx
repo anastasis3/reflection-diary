@@ -13,6 +13,12 @@ import { FieldError, PasswordInput } from './components/ui.jsx';
 import './styles/base.css';
 import './styles/theme.css';
 import './styles/components.css';
+import './styles/adaptive.css';
+import './styles/light.css';
+import { applyDisplay, followSystemTheme } from './lib/display.ts';
+
+applyDisplay();
+followSystemTheme();
 
 const params = new URLSearchParams(location.hash.slice(1));
 const resetToken = params.get('error') ? null : params.get('access_token');

@@ -16,13 +16,14 @@ import historyRoutes from './history.routes.js';
 import accountRoutes from './account.routes.js';
 import researchRoutes from './research.routes.js';
 import * as zonesController from '../controllers/zones.controller.js';
+import * as opsController from '../controllers/ops.controller.js';
 
 const router = Router();
 
-/** Liveness check. Used by CI and by any deployment platform. */
-router.get('/health', (_req, res) => {
-  res.json({ status: 'ok', uptime: Math.round(process.uptime()), time: new Date().toISOString() });
-});
+// --- running the service (docs/operations.md) -------------------------------
+router.get('/health', opsController.health); //  liveness: the process answers
+router.get('/ready', opsController.ready); //    readiness: and so does the database
+router.get('/metrics', opsController.metrics); // Prometheus metrics
 
 router.get('/zones', zonesController.list); //  the nine zones — public
 router.use('/auth', authRoutes); //             register, log in, who am I

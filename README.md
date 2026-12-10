@@ -52,6 +52,17 @@ npm run seed      # a demo account with a month of history (memory driver)
 npm run db:migrate  # apply supabase/migrations to the database in SUPABASE_DB_URL
 ```
 
+In a container (the same image the CI checks):
+
+```bash
+docker compose up --build                  # http://localhost:3000, data in a volume
+docker compose --profile monitoring up     # + Prometheus with the alert rules on :9090
+```
+
+Deployment, infrastructure as code (`render.yaml`), health and readiness
+checks, metrics, alerts, logs, what happens when something fails and the
+failover tests: [`docs/operations.md`](docs/operations.md).
+
 `npm run seed` creates `demo@example.test` / `demo12345` with thirty days of
 entries behind it. The History screen, the trend chart and the calendar only
 show anything after weeks of use, and waiting a month to look at them is not a
@@ -434,7 +445,11 @@ Some of what they pin down:
 3. **PostgreSQL** — a `postgres:16` service: applies the auth stub, every
    migration and the test data, runs `supabase/seed/checks.sql` (fails on any
    FAIL), then runs `tests/postgres/` against it.
-4. **Docs** — parses `docs/openapi.yaml`, then runs `scripts/check-docs.js`,
+4. **Container** — builds the `Dockerfile` and runs
+   `scripts/container-check.sh`: health check, non-root user, JSON logs,
+   metrics, then a crash inside the container (Docker must restart it with the
+   saved entry intact), a graceful stop and a redeploy on the same volume.
+5. **Docs** — parses `docs/openapi.yaml`, then runs `scripts/check-docs.js`,
    which compares every route in `src/routes` with every path in the
    description and fails if they have drifted apart. Documentation goes stale
    because nothing notices when it does; this notices on the same pull request.
